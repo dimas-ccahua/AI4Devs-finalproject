@@ -1,0 +1,31 @@
+# Dependencias
+node_modules/
+
+# Compilación
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Variables de entorno (solo se versionan los ejemplos)
+.env
+.env.*
+!.env.example
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Registros
+logs/
+*.log
+npm-debug.log*
+
+# Editores y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.sw?

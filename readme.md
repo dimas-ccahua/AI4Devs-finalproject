@@ -151,7 +151,43 @@ flowchart LR
 
 ### **1.4. Instrucciones de instalación:**
 
-[POR COMPLETAR] Se documentarán cuando exista código: requisitos, variables de entorno, instalación de dependencias, arranque del frontend y del backend, migraciones de Prisma y datos de prueba.
+Estado: el scaffolding de `frontend/` y `backend/` está creado y sus comandos se han comprobado. PostgreSQL, Prisma, variables de entorno de la base de datos y migraciones se documentarán al preparar el entorno de base de datos; los datos de prueba y el flujo completo, al cerrar HU-01.
+
+**Requisitos**
+
+- Node.js `24.22.3`, fijado en `.nvmrc`. Con nvm, `nvm use` en la raíz activa esa versión (comprobado con nvm 0.40.3).
+- npm 11 (incluido con Node 24). Cada aplicación tiene su propio `package-lock.json`; no hay `package.json` en la raíz.
+
+**Instalación de dependencias**
+
+```bash
+cd frontend && npm ci
+npx playwright install chromium   # navegador para las pruebas de extremo a extremo
+cd ../backend && npm ci
+```
+
+**Arranque en desarrollo**
+
+| Aplicación | Comando | URL |
+|---|---|---|
+| Frontend | `cd frontend && npm run dev` | `http://localhost:5173` (falla si el puerto está ocupado) |
+| Backend | `cd backend && npm run start:dev` | `http://localhost:3001` (configurable con `PORT`) |
+
+El frontend documenta `VITE_API_URL` en `frontend/.env.example`; todavía no consume la API.
+
+**Comprobaciones disponibles en cada aplicación**
+
+| Script | Frontend | Backend |
+|---|---|---|
+| `npm run build` | Comprueba tipos con `tsc` y genera `dist/` con Vite | Compila con Nest CLI en `dist/` |
+| `npm run lint` | ESLint sin modificar archivos (`npm run lint:fix` para corregir) | Igual, con reglas que usan la información de tipos |
+| `npm run format:check` | Prettier sin modificar archivos (`npm run format` para aplicar) | Igual |
+| `npm test` | Vitest | Jest (pruebas unitarias en `src/`) |
+| `npm run test:e2e` | Playwright; arranca siempre su propio servidor de desarrollo y falla si el puerto 5173 está ocupado | Jest + Supertest (`test/`) |
+
+Jest se ejecuta con `node --experimental-vm-modules` (ya incluido en los scripts): los paquetes de NestJS 12 son solo ESM y Jest necesita las API experimentales de módulos de `vm` de Node para cargarlos desde las pruebas en CommonJS. La aplicación compilada no necesita el flag. La advertencia `ExperimentalWarning: VM Modules` es esperable.
+
+[POR COMPLETAR] PostgreSQL con Docker Compose, Prisma, variables de entorno del backend, migraciones y datos de prueba.
 
 ---
 
@@ -298,6 +334,21 @@ implementado:
 - **Autenticación y multiusuario**: la demo de la Entrega 2 será local,
   de un solo usuario y sin inicio de sesión. Las cuentas y el aislamiento
   de datos se evaluarán antes de habilitar el uso compartido.
+
+**Riesgos pendientes de revisión: avisos de `npm audit` (comprobado el 2026-11-22)**
+
+No están resueltos. Se mantienen las versiones del plan técnico, sin
+`overrides` ni `npm audit fix --force`. `npm audit --omit=dev` no informa
+de avisos en ninguna de las dos aplicaciones, pero las herramientas de
+desarrollo se ejecutan en el equipo local y lo harían en CI.
+
+| Aviso | Paquete afectado | Lo introduce | Condición de exposición | Corrección disponible |
+|---|---|---|---|---|
+| [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) — moderada, CVSS 4.0 6.9. Consumo excesivo de CPU y memoria (solo disponibilidad) | `minimatch` `>=7.0.0 <11.0.1` (instaladas 9.0.9 y 10.2.6) | Frontend: CLI `shadcn` 4.23.0 → `ts-morph` ^26 → `@ts-morph/common` 0.27. Backend: `test-exclude` 7.0.2 (cobertura de Jest 30) | Un patrón glob controlado por un atacante, con `optimizationLevel >= 2`. Aquí los patrones proceden de la configuración del repositorio y de la CLI de shadcn | `minimatch` 11.0.1, fuera de los rangos de sus dependientes. `audit fix --force` instalaría `shadcn` 1.0.0 |
+| [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) — moderada, CVSS 4.0 6.3. El recorrido continúa tras abortarlo (solo disponibilidad) | `glob` `>=9.0.0 <=14.0.1` (instaladas 10.5.0 y 13.0.7) | Backend: Jest 30.5.2 (`@jest/reporters`, `jest-config`, `jest-runtime`) y `test-exclude` | Uso de `signal` o `AbortSignal.timeout()` para limitar el recorrido, sobre patrones o directorios influidos por un atacante. No se ha comprobado si Jest usa `signal` | `glob` 14.0.2, fuera de los rangos de Jest. `audit fix --force` instalaría `jest` 29.7.0 |
+
+Revisar estos avisos cuando se publiquen versiones nuevas de `shadcn` o
+Jest, y antes de ejecutar pruebas de contribuciones externas en CI.
 
 ### **2.6. Tests**
 

@@ -184,7 +184,159 @@ descripción de la arquitectura para distinguir el MVP completo del primer flujo
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
-**Prompt 1:**
+**Prompt 1 — Planificación e implementación del scaffolding**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Opus 5.5.
+- **Contexto:** NIV-2 está finalizada y contiene el plan técnico
+  aprobado. Se solicita planificar el scaffolding de frontend
+  y backend correspondiente a NIV-3 antes de implementarlo.
+
+```text
+Consulta NIV-3 y el plan aprobado en NIV-2. Presenta el plan de
+implementación del scaffolding de frontend y backend, siguiendo
+las instrucciones del proyecto.
+
+Comprueba que su dependencia está finalizada. Incluye los archivos
+que crearás, las instalaciones necesarias y las verificaciones
+de arranque, build, lint, formato y pruebas.
+
+No implementes PostgreSQL, Prisma ni HU-01. No ejecutes OpenSpec.
+No modifiques archivos, instales dependencias ni cambies estados
+todavía. Espera mi aprobación del plan.
+```
+
+**Resultado y revisión humana:** Claude comprobó la dependencia
+y presentó los archivos, instalaciones y verificaciones previstas.
+No modificó archivos, instaló dependencias ni cambió estados.
+La implementación quedó pendiente de aprobación.
+
+
+**Continuación — Aprobación e implementación**
+
+```text
+Apruebo el plan de NIV-3 con estas precisiones:
+
+- Configura lint como comprobación sin modificaciones automáticas.
+  Si necesitas correcciones automáticas, usa un script lint:fix separado.
+- Comprueba la instalación reproducible con npm ci; no hace falta
+  ejecutar previamente rm -rf node_modules.
+- Que la prueba de Tailwind compruebe un comportamiento estable,
+  sin depender de colores o detalles visuales incidentales.
+- Actualiza AGENTS.md con el estado real y los comandos comprobados,
+  además de las instrucciones de instalación del README.
+- Si una versión o plugin resulta incompatible, explica el conflicto
+  y propón el ajuste mínimo; no fuerces la instalación.
+
+Mueve NIV-3 a «En curso» e implementa el scaffolding aprobado.
+Ejecuta las verificaciones y registra los resultados reales.
+
+Al terminar, muévelo a «En revisión» si cumple sus criterios.
+No lo marques como finalizado ni empieces NIV-4.
+No crees commits ni ejecutes OpenSpec.
+```
+
+**Resultado final y revisión humana:** Claude implementó el scaffolding
+de frontend y backend y movió NIV-3 a «En revisión». Informó que pasaron
+la instalación reproducible con npm ci, build, lint, formato, pruebas
+unitarias y pruebas de navegador/API. Actualizó README y AGENTS.md.
+No implementó PostgreSQL ni Prisma, no ejecutó OpenSpec ni creó commits.
+Quedan pendientes mi revisión manual y la revisión de los avisos de
+dependencias y de la configuración de Jest.
+
+**Continuación — Revisión del scaffolding**
+
+```text
+Revisa el resultado de NIV-3 antes de cerrarlo.
+
+1. Contrasta los archivos y las verificaciones con los criterios del
+   ticket. Señala cualquier incumplimiento.
+2. Resume los avisos de npm audit: paquete afectado, dependencia que
+   lo introduce, alcance y corrección disponible. No concluyas que
+   no tienen impacto únicamente por ser dependencias de desarrollo.
+3. Explica por qué Jest necesita --experimental-vm-modules si el backend
+   se generó como CommonJS. Comprueba si es necesario para la configuración
+   actual o si quedó heredado de la plantilla.
+4. Comprueba que .env está excluido de Git, los .env.example pueden
+   versionarse y no se incluyeron secretos.
+5. Indica cómo puedo arrancar ambas aplicaciones y qué debo comprobar
+   visualmente en el navegador.
+
+Solo revisa e informa. No modifiques archivos, cambies estados,
+crees commits ni comiences NIV-4.
+```
+
+**Resultado de la revisión:** Claude contrastó el scaffolding con los
+criterios de NIV-3. Identificó dos comandos documentados sin comprobar
+y un riesgo de reutilizar un servidor ajeno en Playwright. Comprobó
+que Jest necesita el flag --experimental-vm-modules con la configuración
+actual y analizó los avisos de dependencias. Informó que no encontró
+secretos en los archivos nuevos. Solicité corregir la configuración
+de Playwright, verificar los comandos pendientes y contrastar la
+explicación de Jest con su documentación oficial. NIV-3 continúa
+en revisión; los ajustes y mi comprobación visual siguen pendientes.
+
+**Continuación — Ajustes de cierre del scaffolding**
+
+```text
+Aplica estos ajustes de cierre de NIV-3:
+
+1. Configura Playwright con reuseExistingServer: false para evitar
+   ejecutar las pruebas contra otro servidor que ocupe el puerto.
+
+2. Comprueba lint:fix en ambas aplicaciones y revisa el diff para
+   identificar cualquier modificación. Verifica nvm use si está
+   disponible; si no puedes comprobarlo, márcalo como no verificado
+   en la documentación.
+
+3. Consulta la documentación oficial de Jest para contrastar la
+   explicación de --experimental-vm-modules. Conserva el flag si
+   sigue siendo necesario para la configuración actual y distingue
+   los hechos comprobados de las inferencias.
+
+4. Mantén las versiones actuales sin overrides ni cambios forzados.
+   Registra los avisos de npm audit como riesgos pendientes de
+   revisión, con sus condiciones de exposición y referencias.
+   No los presentes como resueltos.
+
+Ejecuta las comprobaciones afectadas por estos cambios y actualiza
+la documentación y el comentario de NIV-3 con los resultados reales.
+
+Conserva NIV-3 en «En revisión». No comiences NIV-4 ni crees commits.
+```
+
+**Resultado de los ajustes y revisión humana:** Claude desactivó la
+reutilización de servidores en Playwright y comprobó que las pruebas
+fallan si el puerto está ocupado. Verificó lint:fix sin cambios en
+el código y nvm use. Justificó el flag de Jest con documentación y
+comprobaciones, y registró los avisos de dependencias como riesgos
+pendientes. Actualizó README, AGENTS.md y el comentario de Jira.
+Las comprobaciones afectadas pasaron según su informe. NIV-3 sigue
+en revisión, pendiente de mi comprobación visual y aprobación.
+No inició NIV-4 ni creó commits.
+
+**Continuación — Aprobación final del scaffolding**
+
+```text
+He completado la revisión manual del frontend y backend.
+Las aplicaciones arrancan y el resultado coincide con lo esperado.
+Conservamos los scripts actuales.
+
+Apruebo NIV-3. Registra mi revisión en Jira y muévelo a «Finalizada».
+Conserva documentados los riesgos pendientes de dependencias.
+
+No comiences NIV-4 ni crees commits todavía.
+```
+
+**Resultado y revisión humana:** completé la revisión manual del
+frontend y backend y acepté conservar los scripts actuales. Claude
+registró mi aprobación y movió NIV-3 a «Finalizada». Los avisos de
+dependencias permanecen documentados como riesgos pendientes.
+NIV-4 quedó desbloqueado. No se crearon commits.
+
+**Prompt 2:**
+
+**Prompt 3:**
 
 **Prompt 2:**
 
@@ -248,11 +400,487 @@ descripción de la arquitectura para distinguir el MVP completo del primer flujo
 
 ### 6. Tickets de Trabajo
 
-**Prompt 1:**
+**Prompt 1 — Planificación de HU-01 en Jira para la Entrega 2**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** opus 5.5.
+- **Contexto:** ejecuté Claude Code desde la raíz del repositorio de
+  Nivelia, con la documentación de la Entrega 1 en `readme.md` y las
+  instrucciones en `CLAUDE.md`. OpenSpec ya estaba inicializado y el MCP
+  `atlassian` estaba instalado. Todavía no existían el proyecto de Jira,
+  sus tickets ni el scaffolding de frontend y backend. El objetivo era
+  organizar HU-01 en Jira y actualizar el estado documentado antes de
+  comenzar la especificación y la implementación.
+
+```text
+Actúa como analista técnico y responsable de planificación de Nivelia.
+Prepara en Jira el trabajo de HU-01 para la Entrega 2 de AI4Devs,
+utilizando el MCP atlassian.
+
+Esta ejecución es de planificación y organización. Crea los elementos
+en Jira y realiza únicamente los ajustes de documentación indicados
+abajo. Todavía no implementes el proyecto.
+
+## 1. Revisa el contexto real
+
+Lee:
+- readme.md, especialmente las secciones 2, 3, 4, 5 y 6.
+- CLAUDE.md.
+- openspec/config.yaml, si existe.
+- .claude/skills/priority-ticket/SKILL.md, si existe, solo para conocer
+  sus expectativas sobre Jira. No ejecutes esa skill.
+- .claude/settings.json, si existe, para conocer los hooks antes de editar.
+
+Comprueba el estado del repositorio y conserva los cambios existentes.
+No muestres credenciales, tokens ni valores secretos.
+
+Estado comunicado por el usuario:
+- La Entrega 1 ya contiene la documentación del producto.
+- OpenSpec ya está instalado e inicializado en este proyecto.
+- Se seleccionaron Claude Code y Codex.
+- El MCP atlassian está instalado.
+- Todavía no se ha creado el proyecto de Nivelia ni sus tickets en Jira.
+- No existen frontend, backend, esquema Prisma, migraciones ni Docker Compose.
+- La rama prevista para esta entrega es feature/entrega-2-dg.
+
+Verifica lo que puedas antes de afirmarlo. No reinstales OpenSpec,
+no actualices herramientas y no modifiques sus skills o enlaces.
+
+## 2. Alcance que debes planificar
+
+Implementar únicamente HU-01: registrar y consultar formaciones.
+
+Historia:
+Como persona que estudia en varias plataformas,
+quiero registrar mis formaciones y verlas en un solo listado,
+para saber qué estoy estudiando y dónde.
+
+Definición de terminado:
+Crear una formación desde «Añadir formación», verla en
+«Mis formaciones», recargar la página y comprobar que continúa
+en el listado porque está persistida en PostgreSQL.
+
+La demo será local, de un solo usuario y sin autenticación.
+
+Conserva los criterios de aceptación de HU-01 del README, incluyendo:
+- Guardar con solo nombre y tipo.
+- Validación de campos y de URL.
+- Los siete tipos de formación.
+- Enlaces externos seguros cuando exista URL.
+- Estado vacío con la acción «Añadir formación».
+- «Sin temario» para las formaciones de este primer flujo.
+
+Stack:
+- Frontend: React, TypeScript y Vite.
+- Interfaz: Tailwind CSS 4 y shadcn/ui con Radix.
+- Backend: NestJS y TypeScript, monolito modular.
+- Persistencia: PostgreSQL y Prisma.
+- API REST con OpenAPI.
+- Vitest en frontend.
+- Jest y Supertest con PostgreSQL de prueba en backend.
+- Playwright para el flujo completo.
+
+El contrato, los campos, las longitudes, los valores del enum y las
+respuestas HTTP deben proceder del README y de CLAUDE.md.
+
+Aclara en los tickets que la conversión de cadenas vacías a null
+corresponde exclusivamente a los campos opcionales. Un name vacío
+después de recortar espacios debe rechazarse.
+
+No añadas login, usuarios, feedback, temarios, avance, sugerencias de IA,
+importación desde URL, landing, despliegue, CI/CD, circuit breaker,
+observabilidad ni evals a esta planificación. Se incorporarán en
+trabajos posteriores.
+
+## 3. Prepara Jira mediante MCP atlassian
+
+Primero descubre las operaciones disponibles y comprueba el acceso.
+Consulta los proyectos antes de crear nada.
+
+- Si ya existe un proyecto inequívocamente identificado como Nivelia,
+  reutilízalo.
+- Si no existe, crea un proyecto de software llamado Nivelia.
+- Usa NIV como clave si está disponible.
+- Si NIV pertenece a otro proyecto, no lo reutilices ni modifiques:
+  informa del conflicto y solicita una clave alternativa.
+- Si el MCP no permite crear proyectos, indica exactamente qué debe
+  crear el usuario desde Jira. No afirmes que el proyecto se creó.
+- Si hay varios proyectos candidatos y no puedes distinguirlos,
+  solicita únicamente ese dato.
+
+Consulta los tipos de incidencia, los campos obligatorios, los estados
+y las relaciones disponibles en el proyecto seleccionado. Utiliza
+los valores reales; no inventes nombres ni identificadores.
+
+Busca posibles incidencias existentes de HU-01 y sus tareas antes de
+crearlas para evitar duplicados. Si una operación falla o su respuesta
+es ambigua, verifica si se creó el elemento antes de reintentar.
+
+No modifiques la configuración global de Jira ni proyectos ajenos.
+
+## 4. Crea la historia y sus tareas
+
+Crea una historia:
+«HU-01 — Registrar y consultar formaciones».
+
+Incluye:
+- Historia de usuario.
+- Alcance.
+- Criterios de aceptación verificables del README.
+- Definición de terminado del flujo.
+- Exclusiones.
+- Referencias a las secciones relevantes del README.
+
+Crea las siguientes tareas vinculadas a esa historia. Si Jira admite
+subtareas, puedes usarlas; si no, usa tareas con una relación disponible.
+Conserva la trazabilidad de los tres tickets originales del README.
+
+A. [Especificación] Preparar HU-01 con OpenSpec
+- OpenSpec ya está inicializado: no incluir su instalación como trabajo.
+- Preparar propuesta, diseño, requisitos y tareas usando el workflow
+  instalado en el proyecto.
+- Incluir los requisitos de scaffolding, persistencia, API, interfaz
+  y verificación.
+- Mantener coherencia con README y CLAUDE.md.
+- Identificar decisiones técnicas pendientes y revisar la especificación
+  antes de implementar.
+- Esta tarea se ejecutará después; no generes los artefactos ahora.
+
+B. [Scaffolding] Inicializar frontend y backend
+- Crear las aplicaciones conforme a la estructura prevista del README.
+- Preparar rutas y layout del dashboard, organización por funcionalidad
+  y separación de responsabilidades.
+- Preparar NestJS y la organización necesaria para HU-01.
+- Configurar Tailwind CSS 4 y shadcn/ui con Radix.
+- Preparar scripts reales de desarrollo, build, lint y pruebas según
+  las herramientas elegidas.
+- Documentar los requisitos y comandos comprobados.
+- No crear implementaciones de HU-02, HU-03 o HU-04.
+- Criterio: ambas aplicaciones arrancan y compilan; la conexión real
+  del flujo se completa en las tareas siguientes.
+
+C. [Base de datos] Crear Formation y la migración de formations
+- Corresponde al Ticket 1 de la sección 6 del README.
+- Incluir Docker Compose para PostgreSQL local, configuración de Prisma,
+  DATABASE_URL y .env.example.
+- Definir Formation y FormationType según el README.
+- Respetar UUID, tipos, longitudes, campos opcionales, timestamps y
+  mapeo de nombres.
+- Generar, revisar y aplicar la primera migración.
+- Comprobar que se aplica sobre una base de datos vacía.
+- No crear blocks ni lessons en este primer flujo.
+- El índice sobre created_at figura como propuesta en el README:
+  conservarlo como decisión pendiente para la especificación,
+  sin presentarlo como implementado o aprobado.
+
+D. [Backend] Implementar POST /formations y GET /formations
+- Corresponde al Ticket 2 de la sección 6 del README.
+- Controlador, servicio, DTO y acceso compartido mediante Prisma.
+- ValidationPipe global y rechazo de campos adicionales.
+- Normalización y validación conforme al contrato.
+- POST devuelve 201 y el recurso creado.
+- GET devuelve 200 y un array por createdAt descendente.
+- CORS para el origen configurado del frontend.
+- Documentación OpenAPI coherente con el README.
+- Pruebas de validación e integración contra PostgreSQL de prueba,
+  separado de la base de desarrollo.
+
+E. [Frontend] Construir «Añadir formación» y «Mis formaciones»
+- Corresponde al Ticket 3 de la sección 6 del README.
+- Formulario y listado conectados a la API real.
+- Cliente HTTP separado de los componentes.
+- Tipos y validaciones coherentes con el contrato.
+- Estados de carga, vacío, envío y error.
+- Etiquetas en español, navegación con teclado y campos etiquetados.
+- Enlaces externos seguros.
+- Mostrar «Sin temario» sin implementar HU-02.
+- Pruebas del formulario con Vitest.
+- Incluir la prueba Playwright «crear → recargar → sigue en el listado»,
+  ya prevista en el Ticket 3 original.
+
+F. [Verificación y documentación] Comprobar HU-01 y preparar evidencia
+- Ejecutar build, lint y las pruebas implementadas.
+- Comprobar el flujo completo con frontend, backend y PostgreSQL reales.
+- Registrar comandos ejecutados, resultados y comprobaciones pendientes.
+- Documentar instalación, entorno, migración y arranque.
+- Preparar las instrucciones para demostrar el flujo local y grabar
+  un video de 2–3 minutos como evidencia de la entrega.
+- Actualizar README y prompts.md con lo efectivamente realizado.
+- Reutilizar las pruebas de los tickets anteriores; no duplicarlas.
+
+Para cada tarea escribe:
+- Objetivo.
+- Alcance y actividades.
+- Dependencias.
+- Criterios de aceptación verificables.
+- Fuera de alcance.
+- Referencia al ticket original del README, cuando corresponda.
+
+Orden previsto:
+A → B → C → D → E → F.
+
+Representa las dependencias con las relaciones reales disponibles.
+Si Jira no dispone de una relación adecuada, descríbelas explícitamente
+en cada tarea.
+
+Deja los elementos en el estado inicial del proyecto.
+No los marques «En curso» ni «Hecho».
+No asignes fechas, responsables o estimaciones que no se hayan acordado.
+No crees tareas de funcionalidades futuras.
+
+## 5. Ajusta únicamente CLAUDE.md
+
+Después de verificar el estado local y las operaciones de Jira:
+
+- Sustituye la afirmación de que OpenSpec no está inicializado por
+  el estado comprobado.
+- Cambia «Tras inicializar OpenSpec...» para reflejar que ya existe
+  la estructura y que la especificación de HU-01 sigue pendiente.
+- Reordena el flujo: Jira → especificación OpenSpec y revisión →
+  scaffolding → PostgreSQL/Prisma/migración → API → frontend →
+  verificación y documentación.
+- Actualiza el estado de Jira únicamente con lo realmente creado
+  o encontrado, incluyendo la clave confirmada del proyecto.
+- Conserva el resto de las instrucciones.
+
+No modifiques readme.md ni prompts.md en esta ejecución.
+No generes código ni artefactos de cambios OpenSpec.
+No instales dependencias, levantes contenedores, ejecutes migraciones,
+hagas commits, push o PRs.
+No invoques /priority-ticket ni comiences a implementar.
+
+## 6. Resultado final
+
+Devuelve:
+1. Proyecto Jira utilizado y enlace.
+2. Tabla con claves, tipos, títulos, estado y enlaces de la historia
+   y las tareas realmente creadas o reutilizadas.
+3. Dependencias establecidas y cualquier limitación del MCP.
+4. Resumen de los ajustes realizados en CLAUDE.md.
+5. Siguiente paso concreto: tomar la tarea de especificación de HU-01
+   con OpenSpec.
+
+Distingue claramente lo confirmado de lo pendiente.
+Si falta una capacidad o permiso, completa las operaciones independientes
+que sí sean posibles e informa del bloqueo sin inventar resultados.
+```
+
+**Resultado y revisión humana:** pendiente de ejecución y revisión.
 
 **Prompt 2:**
+**Prompt 2 — Ajuste del orden de trabajo de HU-01**
 
-**Prompt 3:**
+- **Herramienta:** Claude Code.
+- **Modelo:** Opus 5.5.
+- **Contexto:** HU-01 y sus tareas ya están creadas en Jira. Se necesita actualizar la sección 6 del README para incluir
+  especificación, scaffolding y verificación, y comprobar su coherencia con CLAUDE.md.
+
+```text
+Revisa la coherencia entre readme.md y CLAUDE.md respecto al orden de trabajo de HU-01 para la Entrega 2.
+
+Actualiza únicamente la sección 6 del README para reflejar:
+1. Especificación y revisión con OpenSpec.
+2. Scaffolding de frontend y backend.
+3. PostgreSQL, Prisma, modelo Formation y migración.
+4. Endpoints del backend.
+5. Formulario y listado del frontend.
+6. Verificación del flujo completo y documentación.
+
+Conserva el contenido de los tres tickets originales y aclara que las tareas previas y de cierre complementan esos tickets.
+
+Indica que los estados, responsables, prioridades y dependencias operativas se consultan en Jira.
+
+Comprueba que CLAUDE.md coincide y modifícalo solo si encuentras una contradicción. No alteres el alcance de HU-01 ni presentes trabajo pendiente como realizado.
+
+No modifiques prompts.md, no cambies Jira, no generes código ni crees commits. Al terminar, resume los cambios.
+```
+
+**Resultado y revisión humana:** pendiente de ejecución y revisión.
+
+**Prompt 3 — Ajuste de NIV-2 para especificar el scaffolding**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Opus 5.5.
+- **Contexto:** se decidió especificar primero el scaffolding de frontend y backend. El objetivo es ajustar NIV-2 en Jira y detectar los cambios necesarios en README y AGENTS.md, sin editar todavía esos documentos ni generar código.
+
+```text
+Vamos a concentrar el primer cambio de OpenSpec en el scaffolding
+de frontend y backend de Nivelia.
+
+Consulta NIV-2 y NIV-3 en Jira y lee el README y las instrucciones
+del proyecto.
+
+Ajusta NIV-2:
+- Título: [Especificación] Preparar el scaffolding de frontend
+  y backend con OpenSpec.
+- Objetivo: definir y revisar la estructura y configuración inicial
+  de ambas aplicaciones antes de implementarlas.
+- Alcance frontend: React + TypeScript + Vite, Tailwind CSS 4,
+  shadcn/ui con Radix y la organización prevista en el README.
+- Alcance backend: NestJS + TypeScript como monolito modular,
+  con separación de responsabilidades.
+- Incluir configuración base de desarrollo, build, lint y pruebas.
+- Criterios: propuesta, diseño, requisitos y tareas revisados;
+  validación del cambio sin errores; comprobaciones previstas
+  para verificar el arranque y build de ambas aplicaciones.
+- Fuera de alcance: implementar el scaffolding, configurar
+  PostgreSQL o Prisma, crear migraciones e implementar HU-01.
+
+Conserva su relación con HU-01 y el bloqueo sobre NIV-3.
+No cambies responsables, prioridades ni estados.
+No crees tickets duplicados ni modifiques otros tickets.
+
+Comprueba si este ajuste contradice el README o AGENTS.md.
+Si hay contradicciones, enuméralas y propone los cambios mínimos,
+sin editar esos archivos todavía.
+
+Después presenta un plan breve para trabajar NIV-2 con OpenSpec:
+revisaré cada artefacto antes de generar el siguiente.
+
+En esta ejecución solo ajusta el ticket y presenta el plan.
+No generes archivos de OpenSpec, no instales dependencias,
+no escribas código ni crees commits.
+```
+
+**Ajuste posterior de alcance**
+No ejecutes el plan anterior. Hemos acordado organizar Nivelia
+en dos etapas:
+
+1. Preparación de la base técnica, sin utilizar OpenSpec todavía.
+2. Desarrollo de HU-01 mediante OpenSpec, dirigido manualmente
+   por el usuario, con revisión de cada artefacto.
+
+Alinea los tickets existentes y la documentación con este acuerdo:
+
+- NIV-2: preparación y revisión del plan técnico de la base.
+  Incluir decisiones de herramientas, estructura, configuración
+  y comprobaciones. No exigir artefactos ni validación de OpenSpec.
+- NIV-3: implementar el scaffolding de frontend y backend.
+- NIV-4: preparar PostgreSQL local, Prisma, conexión y variables
+  de entorno. Separar de esta preparación el modelo Formation
+  y su migración, que pertenecen al desarrollo posterior de HU-01.
+
+Consulta las descripciones reales antes de editar. Conserva el
+trabajo previsto: no elimines los requisitos de Formation ni su
+migración. Reubícalos explícitamente en la tarea de backend de HU-01,
+antes de implementar los endpoints.
+
+En las tareas de implementación de HU-01, deja indicado que primero
+prepararemos y revisaremos la especificación correspondiente mediante
+OpenSpec. No generes esas especificaciones ahora.
+
+Conserva los tickets existentes, su trazabilidad con HU-01 y el orden:
+plan técnico → scaffolding → entorno de BD → desarrollo de HU-01
+→ verificación. No cambies responsables, prioridades ni estados.
+
+Actualiza README y AGENTS.md para reflejar estas dos etapas.
+Conserva la estructura del README y comprueba que CLAUDE.md sigue
+importando AGENTS.md. No alteres los prompts históricos.
+
+Esta ejecución solo ajusta Jira y documentación. No instales
+dependencias, no generes código ni archivos de OpenSpec, no levantes
+contenedores, no ejecutes migraciones ni crees commits.
+
+Al terminar, muestra los cambios realizados y el plan técnico
+propuesto para preparar la base. Espera mi revisión antes de construir.
+
+**Resultado y revisión humana:** Claude actualizó únicamente el título y la descripción de NIV-2, conservando sus relaciones, responsable, prioridad y estado. Identificó diferencias con README y AGENTS.md. No modificó archivos ni generó artefactos de OpenSpec. Tras revisar el resultado, decidí preparar primero la base técnica y utilizar OpenSpec después para HU-01. El plan propuesto no se ejecutó.
+
+**Resultado del ajuste y revisión humana:** Claude informó que actualizó
+los siete tickets de Jira, la sección 6 del README y AGENTS.md para
+separar la preparación de la base técnica del desarrollo de HU-01
+mediante OpenSpec. Conservó responsables, prioridades, estados y la
+cadena de dependencias. Reubicó Formation y su migración en la tarea
+de backend. Comprobó la importación de AGENTS.md desde CLAUDE.md.
+No generó código ni artefactos de OpenSpec. El plan técnico quedó
+pendiente de mi revisión.
+
+Claude actualizó los tickets de Jira, la sección 6 del README y
+AGENTS.md para separar la preparación de la base técnica del
+desarrollo de HU-01 mediante OpenSpec. Conservó responsables,
+prioridades, estados y dependencias. Trasladó el modelo Formation
+y su migración a la tarea de backend. No generó código ni artefactos
+de OpenSpec. El plan técnico quedó pendiente de mi revisión.
+
+
+**Revisión del plan técnico**
+
+- **Modelo:** Opus 5.5.
+
+```text
+Vamos a cerrar el plan técnico de NIV-2. Acepto estas decisiones:
+
+- Node 24, fijando en .nvmrc la versión exacta comprobada.
+- npm, con frontend y backend independientes y sus respectivos lockfiles.
+- React Router para el frontend.
+- ESLint y Prettier configurados explícitamente en ambas aplicaciones.
+- Frontend en 5173 y backend en 3000, previa comprobación de disponibilidad.
+- PostgreSQL de desarrollo y de pruebas en servicios separados,
+  con credenciales y almacenamiento separados.
+- Las herramientas de pruebas previstas en el README.
+
+Comprueba la compatibilidad de las versiones propuestas antes de
+cerrar el plan. Para NIV-4, define cómo comprobar la conexión de Prisma
+sin crear modelos ni tablas ficticias. Formation y su migración
+siguen correspondiendo a NIV-5.
+
+Registra el plan y estas decisiones en NIV-2. Muévelo a «En curso»
+mientras completas esta revisión y después a «En revisión» si cumple
+sus criterios. No lo marques como finalizado: revisaré el resultado.
+
+No implementes NIV-3 ni NIV-4, no instales dependencias, no generes
+código ni artefactos de OpenSpec y no crees commits.
+
+Devuelve el plan definitivo, las comprobaciones realizadas y cualquier
+decisión que siga pendiente.
+```
+
+**Resultado de la revisión:** Claude registró el plan técnico y movió
+NIV-2 a «En revisión». Detectó que el puerto 3000 estaba ocupado.
+Quedaron pendientes la elección del puerto del backend y la versión
+de PostgreSQL. No instaló dependencias ni generó código.
+
+
+**Aprobación final del plan técnico**
+
+- **Modelo:** [modelo utilizado].
+
+```text
+Acepto el puerto 3001 para el backend y PostgreSQL 18 para Nivelia.
+No detengas ni modifiques contenedores de otros proyectos.
+
+Actualiza el plan de NIV-2 con estas decisiones. Mantén:
+- Frontend: 5173.
+- Backend: 3001.
+- PostgreSQL de desarrollo: 5432.
+- PostgreSQL de pruebas: 5433.
+- Las variables de entorno correspondientes.
+
+Aclara en el plan que la compatibilidad consultada en npm es
+preliminar: se confirmará con instalación, build, lint y pruebas
+en NIV-3 y NIV-4. Si aparecen conflictos, informa del motivo;
+no uses --force ni --legacy-peer-deps para ocultarlos.
+
+En NIV-4 comprueba la configuración oficial de PostgreSQL 18,
+incluidas las rutas de persistencia de su imagen Docker.
+Mantén documentada la incertidumbre sobre Prisma sin modelos;
+no crees modelos ficticios para resolverla.
+
+Con estas condiciones, apruebo el plan técnico. Registra la aprobación
+y mueve NIV-2 a «Finalizada» si sus criterios de planificación están
+cumplidos. Las verificaciones de implementación pertenecen a NIV-3
+y NIV-4 y no deben declararse ejecutadas.
+
+No comiences todavía NIV-3, no instales dependencias ni generes código.
+Devuelve el estado final de NIV-2 y cualquier pendiente.
+```
+
+**Resultado y revisión humana:** Claude registró la aprobación del
+plan y movió NIV-2 a «Finalizada». Quedaron establecidos el backend
+en 3001 y PostgreSQL 18, con servicios separados para desarrollo y
+pruebas. La compatibilidad y las comprobaciones de implementación
+quedan pendientes para NIV-3 y NIV-4. No instaló dependencias ni
+generó código. NIV-3 quedó desbloqueado.
 
 ---
 

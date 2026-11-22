@@ -730,11 +730,25 @@ Criterios de aceptación:
 
 ## 6. Tickets de Trabajo
 
-Los tres tickets implementan **HU-01** y forman el primer flujo de la Entrega 2.
+Los tres tickets implementan **HU-01** y forman el primer flujo de la Entrega 2. Las tareas previas y de cierre complementan esos tickets: preparan la base técnica (plan, scaffolding y entorno de base de datos) y verifican y documentan el resultado. No modifican el alcance de HU-01.
 
 **Definición de terminado del flujo:** el flujo termina cuando creo una formación desde el formulario «Añadir formación» y compruebo que sigue en «Mis formaciones» después de recargar la página.
 
-Orden de ejecución: Ticket 1 → Ticket 2 → Ticket 3.
+**Orden de trabajo de HU-01:** el trabajo se organiza en dos etapas.
+
+*Etapa 1 — Preparación de la base técnica (sin OpenSpec).*
+
+1. **[Tarea previa] Plan técnico de la base.** Decidir y revisar las herramientas, la estructura, la configuración y las comprobaciones del scaffolding y del entorno de base de datos, de forma coherente con las secciones 2.1 a 2.6.
+2. **[Tarea previa] Scaffolding de frontend y backend.** Crear `frontend/` (React + TypeScript + Vite, Tailwind CSS 4 y shadcn/ui) y `backend/` (NestJS + TypeScript) con la estructura de la sección 2.3 y los scripts de desarrollo, build, lint y pruebas.
+3. **[Tarea previa] Entorno de base de datos.** Configurar PostgreSQL local con Docker Compose, inicializar Prisma sin modelos de dominio, preparar el servicio compartido de acceso a datos y la conexión, y documentar las variables en `.env.example` (dependencias del Ticket 1).
+
+*Etapa 2 — Desarrollo de HU-01 con OpenSpec.* Antes de implementar cada paso, se prepara y revisa su especificación con OpenSpec (propuesta, diseño, requisitos y tareas), coherente con las secciones 3.2, 4 y 5. El flujo de OpenSpec se dirige manualmente y cada artefacto se revisa antes de generar el siguiente.
+
+4. **Backend — Tickets 1 y 2.** Primero, el modelo `Formation` y la migración de `formations`, revisada antes de aplicarla (Ticket 1); después, los endpoints `POST /formations` y `GET /formations` (Ticket 2).
+5. **Frontend — Ticket 3.** Formulario «Añadir formación» y listado «Mis formaciones».
+6. **[Tarea de cierre] Verificación y documentación.** Ejecutar las pruebas de la sección 2.6 y comprobar el flujo completo «crear → recargar → sigue en el listado»; contrastar lo implementado con las especificaciones revisadas; registrar qué se ejecutó y su resultado; completar las instrucciones de instalación (sección 1.4) y actualizar el registro de IA (`prompts.md`).
+
+Esta sección describe el plan de trabajo; ninguna de estas tareas se ha completado todavía. Los estados, responsables, prioridades y dependencias operativas de los tickets y las tareas se gestionan en Jira (proyecto Nivelia, clave `NIV`) y se consultan allí; este documento no los replica.
 
 **Ticket 1 — [Base de datos] Crear el modelo `Formation` y la migración de `formations`**
 
@@ -746,7 +760,7 @@ Orden de ejecución: Ticket 1 → Ticket 2 → Ticket 3.
   2. Definir el modelo `Formation` con `id` (UUID por defecto), `name`, `type`, `category?`, `institution?`, `url?`, `createdAt` y `updatedAt`, con longitudes `@db.VarChar` y mapeo a `formations` en snake_case.
   3. Generar la migración inicial con `prisma migrate dev` y versionarla en `backend/prisma/migrations/`.
   4. Añadir un índice sobre `created_at` para ordenar el listado. [Propuesta]
-  5. Documentar `DATABASE_URL` en `.env.example`.
+  5. Comprobar que `DATABASE_URL` sigue documentada en `.env.example` (se documenta al preparar el entorno de base de datos).
 - **Criterios de aceptación:**
   - La migración se aplica sin errores sobre una base de datos vacía y crea la tabla `formations` y el tipo enum.
   - Insertar un registro solo con `name` y `type` funciona; `category`, `institution` y `url` quedan en `NULL`.
@@ -760,7 +774,7 @@ Orden de ejecución: Ticket 1 → Ticket 2 → Ticket 3.
 - **Objetivo:** exponer el contrato de la sección 4 para crear y listar formaciones.
 - **Dependencias:** Ticket 1.
 - **Tareas:**
-  1. Crear el módulo `formations` con su controlador, servicio y `PrismaService` compartido.
+  1. Crear el módulo `formations` con su controlador y su servicio, que usa el `PrismaService` compartido preparado con el entorno de base de datos.
   2. Crear `CreateFormationDto` con `class-validator` y `class-transformer`: `name` obligatorio (recorte y 1–200), `type` en el enum, `category` (≤ 100), `institution` (≤ 150) y `url` (http/https, ≤ 2048) opcionales; cadenas vacías convertidas a `null`.
   3. Activar un `ValidationPipe` global con `whitelist`, `forbidNonWhitelisted` y `transform`.
   4. `POST /formations`: guarda la formación y devuelve `201` con el recurso creado.

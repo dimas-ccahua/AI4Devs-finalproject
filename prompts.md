@@ -494,7 +494,92 @@ NIV-4 a «Finalizada». No inició NIV-5 ni creó commits durante el cierre.
 
 ### **2.5. Seguridad**
 
-**Prompt 1:**
+**Prompt 1 — Auditoría de dependencias antes de iniciar NIV-5**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Opus 5.5.
+- **Contexto:** la base técnica de Nivelia está implementada.
+  Antes de desarrollar HU-01, se revisaron las dependencias del
+  frontend, backend, Node y la imagen de PostgreSQL, incluidos
+  los riesgos previamente documentados.
+
+```text
+Realiza una auditoría de dependencias de Nivelia, sin modificar
+archivos, instalar paquetes ni cambiar estados de Jira.
+
+Revisa frontend, backend, Node y la imagen PostgreSQL de Compose.
+Usa los package.json y lockfiles para identificar las versiones
+realmente instaladas y distingue dependencias directas, transitivas,
+de ejecución y de desarrollo.
+
+Consulta avisos de seguridad y documentación oficiales. Revisa también
+los riesgos ya registrados de minimatch, glob y effect, evitando
+duplicar hallazgos.
+
+Presenta una tabla con:
+- Componente y versión instalada.
+- Aviso y severidad, si existe.
+- Versión corregida y fuente oficial.
+- Exposición en nuestro uso y limitaciones de la evaluación.
+- Acción recomendada y posibles incompatibilidades.
+- Pruebas necesarias para validar el cambio.
+
+Distingue claramente:
+- Actualización de seguridad disponible y compatible.
+- Corrección que exige una migración o cambio mayor.
+- Vulnerabilidad sin corrección compatible.
+- Componente sin avisos conocidos en las fuentes consultadas;
+  esto no equivale a garantizar que sea seguro.
+
+No uses audit fix --force ni overrides automáticos.
+No muestres secretos ni crees tablas de prueba.
+
+Propón un único lote de correcciones compatibles y separa los cambios
+que necesiten decisiones. Todavía no apliques nada.
+```
+
+**Resultado y revisión humana:** Claude identificó las versiones
+instaladas y contrastó los avisos mediante npm audit, Trivy y fuentes
+oficiales. Según su informe, no encontró correcciones directamente
+compatibles dentro de los rangos actuales. Confirmó los avisos ya
+registrados y detectó otros en componentes de la imagen de PostgreSQL.
+Distinguió la exposición y las limitaciones del análisis. No modificó
+dependencias, lockfiles ni configuración. Revisé el informe y solicité
+documentar los hallazgos y sus condiciones de revisión, sin aplicar
+actualizaciones forzadas.
+
+**Continuación — Registro de los hallazgos de seguridad**
+
+```text
+Registra la auditoría en README §2.5, sin modificar dependencias,
+lockfiles, Docker Compose ni estados de Jira.
+
+Integra los hallazgos con los riesgos existentes, evitando duplicarlos.
+Incluye fecha, versiones o digest analizados, fuentes oficiales,
+exposición evaluada, limitaciones y acción pendiente.
+
+Para gosu usa «alcanzabilidad no verificada»; no lo declares falso
+positivo. Para effect conserva la distinción entre el árbol de
+dependencias y lo que carga el servidor.
+
+No presentes como garantizado que un downgrade elimina los riesgos:
+eso requeriría auditar y probar la configuración resultante.
+
+Deja como condición de revisión:
+- nuevas versiones compatibles de las dependencias afectadas;
+- una imagen oficial reconstruida con los paquetes corregidos;
+- antes del despliegue o de ejecutar contribuciones externas en CI.
+
+No instales herramientas, no hagas actualizaciones ni crees commits.
+Resume únicamente los cambios documentales realizados.
+```
+
+**Resultado del registro y revisión humana:** Claude actualizó únicamente README §2.5 con la auditoría fechada,
+las versiones y los digest analizados, las fuentes, los hallazgos
+y las limitaciones. Integró los avisos existentes sin duplicarlos
+y dejó gosu como alcanzabilidad no verificada. Registró las acciones
+pendientes y las condiciones de revisión. No modificó dependencias,
+lockfiles, Docker Compose ni Jira, y no creó commits.
 
 **Prompt 2:**
 

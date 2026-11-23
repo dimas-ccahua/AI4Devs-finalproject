@@ -390,23 +390,48 @@ implementado:
   de un solo usuario y sin inicio de sesión. Las cuentas y el aislamiento
   de datos se evaluarán antes de habilitar el uso compartido.
 
-**Riesgos pendientes de revisión: avisos de `npm audit` (comprobado el 2026-11-22)**
+**Auditoría de dependencias (2026-11-23)**
 
-No están resueltos. Se mantienen las versiones del plan técnico, sin
-`overrides` ni `npm audit fix --force`. `npm audit --omit=dev` no informa
-de avisos en el frontend. En el backend informa del aviso de `effect`,
-porque `@prisma/client` declara `prisma` como dependencia opcional entre
-pares (*peer*), aunque `prisma` se instala como dependencia de desarrollo.
-Las herramientas de desarrollo se ejecutan en el equipo local y lo harían
-en CI.
+Riesgos pendientes de revisión. No están resueltos: se mantienen las
+versiones del plan técnico, sin `overrides`, sin `npm audit fix --force`
+y sin actualizaciones. Sustituye a la revisión de `npm audit` del
+2026-11-22, cuyos avisos se integran aquí.
 
-| Aviso | Paquete afectado | Lo introduce | Condición de exposición | Corrección disponible |
+- **Alcance y versiones analizadas:**
+  - Node.js 24.22.3 y npm 11.19.1 (`.nvmrc`).
+  - Frontend: `frontend/package-lock.json`, 538 paquetes, con 9 dependencias directas de ejecución y 22 de desarrollo.
+  - Backend: `backend/package-lock.json`, 785 paquetes, con 7 directas de ejecución y 22 de desarrollo.
+  - Todas las versiones directas instaladas coinciden con su `package.json`.
+  - Imagen `postgres:18-alpine` (PostgreSQL 18.7 sobre Alpine 3.24.4), índice `sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71`. Variante amd64: `sha256:68e33adb18d9962952f00d5e3b8644305e10e375f98dd652bf6ee6a1836314ba`, publicada el 2026-11-18.
+- **Herramientas:** `npm audit` (todas las dependencias y `--omit=dev`) y `trivy` 0.76.2, solo con el escáner de vulnerabilidades, sobre los dos lockfiles y la imagen local.
+- **Fuentes oficiales:**
+  - [GitHub Advisory Database](https://github.com/advisories);
+  - [versiones de Node.js](https://nodejs.org/dist/index.json), su [calendario de soporte](https://github.com/nodejs/Release) y sus [avisos de seguridad](https://nodejs.org/en/blog/vulnerability);
+  - [versiones](https://www.postgresql.org/support/versioning/) y [seguridad](https://www.postgresql.org/support/security/) de PostgreSQL;
+  - el tag `18-alpine` en [Docker Hub](https://hub.docker.com/_/postgres) y el [Dockerfile oficial](https://github.com/docker-library/postgres/blob/master/18/alpine3.24/Dockerfile);
+  - los [paquetes de Alpine v3.24](https://pkgs.alpinelinux.org/packages?branch=v3.24);
+  - el [`SECURITY.md` de `gosu`](https://github.com/tianon/gosu/blob/master/SECURITY.md) y la [FAQ de docker-library](https://github.com/docker-library/faq#why-does-my-security-scanner-show-that-an-image-has-cves).
+
+**Dependencias npm sin corrección compatible**
+
+Estos paquetes solo se usan en desarrollo, salvo el caso de `effect`, que
+se explica en su fila. Las herramientas de desarrollo se ejecutan en el
+equipo local y lo harían en CI, así que no se descarta el riesgo por ser
+de desarrollo.
+
+| Aviso | Paquete afectado | Lo introduce | Condición de exposición | Corrección y estado a 2026-11-23 |
 |---|---|---|---|---|
-| [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) — moderada, CVSS 4.0 6.9. Consumo excesivo de CPU y memoria (solo disponibilidad) | `minimatch` `>=7.0.0 <11.0.1` (instaladas 9.0.9 y 10.2.6) | Frontend: CLI `shadcn` 4.23.0 → `ts-morph` ^26 → `@ts-morph/common` 0.27. Backend: `test-exclude` 7.0.2 (cobertura de Jest 30) | Un patrón glob controlado por un atacante, con `optimizationLevel >= 2`. Aquí los patrones proceden de la configuración del repositorio y de la CLI de shadcn | `minimatch` 11.0.1, fuera de los rangos de sus dependientes. `audit fix --force` instalaría `shadcn` 1.0.0 |
-| [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) (CVE-2026-121707) — alta, CVSS 4.0 8.7 en la base de datos de GitHub; «Moderate» en el aviso del repositorio de Effect. ReDoS en las expresiones regulares que compila `Schema.TemplateLiteral` (solo disponibilidad) | `effect` `<=3.22.0`: 3.20.0 instalada y una copia empaquetada dentro de `prisma/build/cli.js`, de versión desconocida | Backend: CLI `prisma` 7.10.1, mediante `@prisma/config` 7.10.1 (que fija `effect` 3.20.0) y su propio bundle | Decodificar entradas no confiables con un `Schema.TemplateLiteral` de dos o más tramos `Schema.String`. Ver «Análisis de `effect`» debajo | `effect` 3.22.1, fuera de la versión fijada por `@prisma/config`. No hay una versión 7.x de Prisma que lo corrija; `audit fix --force` instalaría `prisma` 6.12.0 |
-| [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) — moderada, CVSS 4.0 6.3. El recorrido continúa tras abortarlo (solo disponibilidad) | `glob` `>=9.0.0 <=14.0.1` (instaladas 10.5.0 y 13.0.7) | Backend: Jest 30.5.2 (`@jest/reporters`, `jest-config`, `jest-runtime`) y `test-exclude` | Uso de `signal` o `AbortSignal.timeout()` para limitar el recorrido, sobre patrones o directorios influidos por un atacante. No se ha comprobado si Jest usa `signal` | `glob` 14.0.2, fuera de los rangos de Jest. `audit fix --force` instalaría `jest` 29.7.0 |
+| [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) — moderada, CVSS 4.0 6.9. Consumo excesivo de CPU y memoria (solo disponibilidad) | `minimatch` `>=7.0.0 <11.0.1` (instaladas 9.0.9 y 10.2.6) | Frontend: CLI `shadcn` 4.23.0 → `ts-morph` 26.0.0 → `@ts-morph/common` 0.27.0. Backend: `test-exclude` 7.0.2 (cobertura de Jest 30) y `glob` 10.5.0 | Un patrón glob controlado por un atacante, con `optimizationLevel >= 2`. Aquí los patrones proceden de la configuración del repositorio y de la CLI de shadcn | Corregido en `minimatch` 11.0.1. `shadcn` 4.23.0 es la última versión y exige `ts-morph ^26`; `ts-morph` 28.0.0 ya usa `@ts-morph/common` 0.29.1 con `minimatch ^11.0.1`, pero queda fuera de ese rango, así que solo se podría aplicar con un `override`, que necesita una decisión. `test-exclude` 8.0.0 sigue pidiendo `minimatch ^10.2.2` |
+| [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) — moderada, CVSS 4.0 6.3. El recorrido continúa tras abortarlo (solo disponibilidad) | `glob` `>=9.0.0 <=14.0.1` (instaladas 10.5.0 y 13.0.7) | Backend: Jest 30.5.2 (`@jest/reporters`, `jest-config`, `jest-runtime`) y `test-exclude` | Uso de `signal` o `AbortSignal.timeout()` para limitar el recorrido, sobre patrones o directorios influidos por un atacante. No se ha comprobado si Jest usa `signal` | Corregido en `glob` 14.0.2. Jest 30.5.2 es la última versión y `test-exclude` 8.0.0 sigue en `glob ^13`, dentro del rango vulnerable |
+| [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) (CVE-2026-121707) — alta, CVSS 4.0 8.7 en la base de datos de GitHub; «Moderate» en el aviso del repositorio de Effect. ReDoS en las expresiones regulares que compila `Schema.TemplateLiteral` (solo disponibilidad) | `effect` `<=3.22.0`: 3.20.0 instalada y una copia empaquetada dentro de `prisma/build/cli.js`, de versión desconocida | Backend: CLI `prisma` 7.10.1, mediante `@prisma/config` 7.10.1 (que fija `effect` 3.20.0) y su propio bundle. Está en el árbol de ejecución por el *peer* opcional de `@prisma/client`, aunque el servidor no lo carga (ver «Análisis de `effect`») | Decodificar entradas no confiables con un `Schema.TemplateLiteral` de dos o más tramos `Schema.String` | Corregido en `effect` 3.22.1. `@prisma/config` 7.10.1 y Prisma 7.10.1 siguen siendo las últimas 7.x; Prisma 8 está en versión candidata (`8.0.0-rc.35`) |
 
-**Análisis de `effect` (2026-11-22, Prisma 7.10.1)**
+**Sobre las bajadas de versión:** `npm audit fix --force` propone
+instalar `shadcn` 1.0.0, `jest` 29.7.0 o `prisma` 6.12.0. Son cambios de
+versión mayor, incompatibles con la configuración actual. No se ha
+auditado ni probado la configuración resultante, así que no se puede
+asumir que eliminen el riesgo ni que no introduzcan otros.
+
+**Análisis de `effect` (2026-11-22, revisado el 2026-11-23; Prisma 7.10.1)**
 
 Fuente: el aviso oficial ([GitHub Advisory Database](https://github.com/advisories/GHSA-7589-6fvf-x4pw) y [Effect-TS](https://github.com/Effect-TS/effect/security/advisories/GHSA-7589-6fvf-x4pw)). Afecta a las aplicaciones que decodifican entradas no confiables (`Schema.decodeUnknown`, `decodeUnknownSync` o `Schema.is`) con un `Schema.TemplateLiteral` de dos o más tramos `Schema.String`. El tiempo crece de forma cúbica: 5.000 caracteres bloquean el proceso unos 15 s. La mitigación que propone es limitar la longitud antes de aplicar el esquema; un `maxLength` encadenado no sirve, porque se aplica después de la expresión regular.
 
@@ -419,17 +444,68 @@ Hechos observados en `node_modules`, por análisis estático del código instala
 Inferencias, no verificadas en ejecución:
 
 - Los comandos que usamos (`prisma generate`, `prisma migrate status` y, en adelante, `prisma migrate dev`) no parecen llegar a la expresión regular vulnerable. Además, las entradas que decodifican proceden de archivos del repositorio.
-- El servidor no parece expuesto, porque su código no carga `effect`.
+- El servidor no parece expuesto. Hay que distinguir dos cosas: en el árbol de dependencias, `effect` aparece entre las de ejecución (`npm audit --omit=dev` y `trivy` lo informan) porque `@prisma/client` declara `prisma` como *peer* opcional; en cambio, el código que carga el servidor no incluye `effect` (hecho observado arriba). Estar en el árbol no implica que se cargue, y no cargarse no elimina el paquete del árbol.
 
 Limitaciones: el análisis es estático, sobre código minificado, y no se ha instrumentado ninguna ejecución. No cubre el motor de esquemas, que es un binario, y solo vale para Prisma 7.10.1. Se desconoce la versión de `effect` empaquetada en `cli.js`, así que una versión corregida de `@prisma/config` no corregiría esa copia y `npm audit` seguiría sin verla. El riesgo sigue pendiente: no se ha aplicado ningún `override` ni ninguna actualización forzada. Sigue siendo relevante si la CLI se ejecuta con configuración o código no confiables, por ejemplo en CI con contribuciones externas.
+
+**Imagen de PostgreSQL (`postgres:18-alpine`, digest indicado arriba)**
+
+El servidor PostgreSQL 18.7 es la versión menor vigente de la 18
+(soporte hasta el 2030-11-14). En la página de seguridad no hay ninguna
+CVE que se corrija después de la 18.7. Los avisos son de paquetes del
+sistema base y de binarios auxiliares de la imagen, según `trivy`:
+
+| Componente | Aviso y severidad | Corrección y fuente | Exposición evaluada | Limitaciones |
+|---|---|---|---|---|
+| `libxml2` 2.13.9-r2 | CVE-2026-86144, alta (NVD). XInclude no propaga `XML_PARSE_NONET`, lo que permite XXE, SSRF o DoS | 2.13.9-r3, en Alpine v3.24 desde el 2026-11-20 | PostgreSQL se compila con `--with-libxml` (Dockerfile oficial). Solo es explotable si se procesan documentos XML no confiables desde SQL, y Nivelia no usa funciones XML | No se ha comprobado si PostgreSQL llega a invocar XInclude. No se ha confirmado que el tag publicado se compilara a partir del Dockerfile actual de la rama principal |
+| OpenSSL (`libssl3` y `libcrypto3`) 3.5.9-r0 | CVE-2026-107496, CVE-2026-95691 y CVE-2026-95692, medias; CVE-2026-88822 y CVE-2026-88823, bajas. Afectan a CMS, a clientes QUIC y a AES-GCM-SIV | 3.5.9-r1, en Alpine v3.24 (compilada el 2026-11-18) | `ssl=off` en el contenedor y puertos publicados solo en `127.0.0.1`. PostgreSQL no usa esas funciones en esta configuración | La evaluación es por funcionalidad, sin análisis de código |
+| `gosu` (compilado con Go 1.24.6) | 61 CVE de la biblioteca estándar de Go (1 crítica, 25 altas, 31 medias, 3 bajas y 1 sin clasificar en `golang.org/x/sys`) | Go 1.25.13, 1.26.x o posterior, según cada CVE | Solo se ejecuta en el arranque del contenedor, para bajar privilegios. Sus mantenedores indican que no publican nuevas versiones por CVE de interfaces que `gosu` no invoca y piden comprobarlo con `govulncheck` | **Alcanzabilidad no verificada**: no se ha ejecutado `govulncheck` (Go no está instalado) |
+
+Estado: el tag `18-alpine` local coincide con el publicado. Su variante
+amd64 es anterior a los paquetes corregidos de `libxml2` y OpenSSL, así
+que **todavía no hay ninguna imagen oficial con esas correcciones**.
+
+**Sin avisos conocidos en las fuentes consultadas**
+
+Esto no garantiza que sean seguros.
+
+- **Node.js 24.22.3:** es la última versión 24.x (LTS de mantenimiento, fin de soporte el 2028-04-30) y ya incluye la publicación de seguridad del 2026-11-11.
+- **Dependencias de ejecución del frontend:** 0 avisos con `npm audit --omit=dev` y con `trivy`.
+- **Backend:** NestJS 12.6.0, Express 5.3.0, `body-parser` 2.4.0, `path-to-regexp` 8.4.2, `qs` 6.17.1, `multer` 2.5.0, `pg` 8.23.1, `@prisma/client` y `@prisma/adapter-pg` 7.10.1: ningún aviso aparte de `effect`.
+
+**Limitaciones generales**
+
+- La auditoría solo cubre los avisos publicados en las fuentes indicadas; no es una auditoría de código.
+- Por defecto, `trivy` no analiza las dependencias de desarrollo de npm; para ellas, la fuente es `npm audit`.
+- Las conclusiones valen solo para las versiones y el digest analizados.
 
 **Scripts de instalación no aprobados**
 
 npm 11 no ejecuta los scripts de instalación de `prisma` (`preinstall`) ni de `@prisma/engines` (`postinstall`), porque no están aprobados en `allowScripts`. Se mantienen sin aprobar mientras los comandos necesarios funcionen sin ellos: con Prisma 7.10.1 se ha comprobado que funcionan `prisma --version`, `generate`, `migrate status` y `format`, y el binario del motor de esquemas está presente. Si un comando de Prisma falla por falta de un motor, revisa esta decisión antes de aprobar ningún script.
 
-Revisar estos avisos cuando se publiquen versiones nuevas de `shadcn`,
-Jest o Prisma 7, y antes de ejecutar pruebas de contribuciones externas
-en CI.
+**Acción pendiente y condiciones de revisión**
+
+No se ha aplicado ninguna corrección. Cuando exista una imagen oficial
+`18-alpine` reconstruida con los paquetes corregidos, el lote compatible
+será:
+
+1. `docker compose pull` y `docker compose up -d --wait`, sin `-v`.
+2. Comprobar que el `system_identifier` no cambia (persistencia).
+3. Ejecutar `prisma migrate status` en las dos bases y `npm run test:e2e`.
+4. Repetir `trivy image`.
+
+Siguen pendientes de decisión:
+
+- fijar la imagen por digest;
+- construir una imagen propia con `apk upgrade`;
+- aplicar un `override` de `ts-morph` en el frontend;
+- ejecutar `govulncheck` sobre `gosu`.
+
+Revisar estos riesgos:
+
+- cuando se publiquen versiones nuevas y compatibles de las dependencias afectadas (`shadcn`, `ts-morph`, Jest, `test-exclude` o Prisma 7, incluido `@prisma/config`);
+- cuando se publique una imagen oficial `postgres:18-alpine` reconstruida con los paquetes corregidos;
+- antes del despliegue y antes de ejecutar contribuciones externas en CI.
 
 ### **2.6. Tests**
 

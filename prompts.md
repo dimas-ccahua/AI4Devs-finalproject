@@ -344,7 +344,149 @@ NIV-4 quedó desbloqueado. No se crearon commits.
 
 ### **2.4. Infraestructura y despliegue**
 
-**Prompt 1:**
+**Prompt 1 — Preparación del entorno local de PostgreSQL y Prisma**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Opus 5.5.
+- **Contexto:** NIV-3 está finalizada. /priority-ticket seleccionó
+  NIV-4 y presentó el plan para preparar PostgreSQL y Prisma,
+  sin modelos de dominio ni migraciones.
+
+```text
+Apruebo el plan de NIV-4 con estas precisiones:
+
+- Conserva DATABASE_URL, DATABASE_URL_TEST, PORT y FRONTEND_ORIGIN.
+  No introduzcas TEST_DATABASE_URL ni CORS_ORIGIN.
+- Comprueba la configuración oficial de PostgreSQL 18 y Prisma
+  antes de implementarla.
+- Si Prisma no genera el cliente sin modelos, no crees modelos
+  ficticios ni uses $queryRaw como alternativa. Verifica ambas
+  conexiones mediante una opción compatible de la CLI o mediante pg.
+  Documenta la limitación y deja el criterio de conexión mediante
+  PrismaService como pendiente, sin declararlo cumplido.
+- Comprueba la persistencia al recrear los contenedores conservando
+  sus volúmenes. No elimines volúmenes ni datos.
+- Ya detuve el backend. Comprueba que el puerto 3001 sigue libre
+  antes de arrancarlo. No detengas procesos de otros proyectos.
+
+Mueve NIV-4 a «En curso», implementa y verifica el entorno.
+Registra los resultados reales y los pendientes. Pásalo a «En revisión»
+si está listo para revisar, indicando cualquier criterio no cumplido.
+
+No lo finalices, no comiences NIV-5, no ejecutes OpenSpec ni crees commits.
+```
+
+**Resultado y revisión humana:** Claude implementó el entorno de
+PostgreSQL y Prisma y movió NIV-4 a «En revisión». Comprobó las
+conexiones mediante la CLI, la separación de las bases y la persistencia.
+Quedó pendiente verificar una consulta real mediante PrismaService.
+No inició NIV-5 ni creó commits.
+
+**Continuación — Verificación de PrismaService**
+
+```text
+Completa la verificación pendiente de NIV-4.
+
+La restricción de no usar $queryRaw era para el caso de no disponer
+de un cliente Prisma generado. Ya confirmaste que se genera sin
+modelos, así que puedes realizar una consulta constante SELECT 1
+mediante PrismaService, sin crear tablas ni modelos de dominio.
+
+Añade una prueba de integración que:
+- Obtenga PrismaService desde el módulo de Nest.
+- Use exclusivamente DATABASE_URL_TEST.
+- Ejecute SELECT 1 y compruebe el resultado.
+- Cierre correctamente las conexiones.
+- Falle si la base de pruebas no está disponible.
+
+No añadas un endpoint de diagnóstico ni una consulta en cada petición.
+Comprueba también que una configuración de prueba con credenciales
+incorrectas falla realmente, sin modificar los .env existentes.
+
+Ejecuta las comprobaciones afectadas y actualiza Jira y la documentación:
+distingue arranque del backend, conexión por CLI y conexión comprobada
+mediante PrismaService. Evita presentar como universal el comportamiento
+de $connect(); descríbelo para la versión y configuración comprobadas.
+
+Mantén NIV-4 en «En revisión». No comiences NIV-5 ni crees commits.
+```
+
+**Resultado de la verificación:** Claude añadió una prueba de integración
+que obtiene PrismaService desde PrismaModule y ejecuta SELECT 1 contra
+la base de pruebas. Comprobó el rechazo de credenciales incorrectas,
+el fallo cuando la base no está disponible y el cierre de conexiones.
+Los archivos .env no se modificaron. Informó que pasaron lint, formato,
+build, comprobación de tipos, una prueba unitaria y tres pruebas e2e.
+NIV-4 continúa en revisión, sin commits ni trabajo iniciado en NIV-5.
+
+**Continuación — Revisión final del entorno de BD**
+
+```text
+Realiza una revisión final de NIV-4, sin modificar archivos ni estados:
+
+1. Comprueba que, si falta DATABASE_URL_TEST, las pruebas fallan con
+   un mensaje claro y nunca usan DATABASE_URL como alternativa.
+2. Revisa el aviso alto de effect usando su fuente oficial. Resume
+   la condición de explotación, si es alcanzable desde los comandos
+   de Prisma que usamos y qué incertidumbre queda. No deduzcas que
+   no hay riesgo solo porque pertenece a una herramienta de desarrollo.
+3. Confirma que los ejemplos de Compose y del backend son coherentes,
+   que los .env están ignorados y que no hay credenciales reales
+   entre los cambios que entrarían en Git.
+
+Presenta los hallazgos y una recomendación de cierre. No crees commits
+ni comiences NIV-5.
+```
+
+**Resultado de la revisión final:** Claude comprobó que las pruebas fallan si falta DATABASE_URL_TEST,
+sin recurrir a la base de desarrollo. Revisó el aviso de effect,
+identificó una copia empaquetada en la CLI y documentó las limitaciones
+de su análisis. Confirmó la coherencia de los ejemplos y la exclusión
+de secretos. Solicité actualizar la documentación y proteger las
+pruebas frente al uso accidental de la BD de desarrollo. NIV-4 continúa
+en revisión.
+
+**Continuación — Ajustes finales del entorno de BD**
+
+```text
+Apruebo estos ajustes finales de NIV-4:
+
+1. Actualiza README §2.5 y el comentario de Jira con el análisis de
+   effect. Distingue los hechos observados de las inferencias y conserva
+   las limitaciones del análisis. El riesgo sigue pendiente; no apliques
+   overrides ni actualizaciones forzadas.
+
+2. Añade una protección en la configuración de pruebas que rechace
+   DATABASE_URL_TEST cuando apunte a la misma base que DATABASE_URL,
+   aunque cambien las credenciales o los parámetros de conexión.
+   Compara host, puerto y nombre de base antes de sustituir DATABASE_URL.
+   No muestres credenciales en los errores.
+
+3. Comprueba que la configuración separada actual funciona y que
+   los casos sin DATABASE_URL_TEST o apuntando a la BD de desarrollo
+   fallan antes de ejecutar pruebas.
+
+Acepto las variables POSTGRES_* de Compose y mantener sin aprobar
+los scripts de instalación de Prisma mientras los comandos necesarios
+funcionen y esta condición permanezca documentada.
+
+Ejecuta las comprobaciones afectadas y registra los resultados.
+Mantén NIV-4 en «En revisión» para revisar el resultado final.
+No comiences NIV-5 ni crees commits.
+```
+
+**Resultado de los ajustes finales y revisión humana:** Claude añadió
+la protección para impedir que las pruebas utilicen la misma base
+de datos que desarrollo, comparando host, puerto y nombre sin exponer
+credenciales. Informó que pasaron las pruebas con bases separadas
+y que las configuraciones inválidas fueron rechazadas antes de
+ejecutarlas. Actualizó el análisis de effect, conservándolo como
+riesgo pendiente. Los archivos .env permanecieron intactos.
+NIV-4 quedó en «En revisión».
+
+Posteriormente, revisé y aprobé el cierre, aceptando los riesgos
+y limitaciones documentados. Claude registró mi aprobación y movió
+NIV-4 a «Finalizada». No inició NIV-5 ni creó commits durante el cierre.
 
 **Prompt 2:**
 

@@ -151,19 +151,20 @@ flowchart LR
 
 ### **1.4. Instrucciones de instalación:**
 
-Estado: el scaffolding de `frontend/` y `backend/` está creado y sus comandos se han comprobado. PostgreSQL, Prisma, variables de entorno de la base de datos y migraciones se documentarán al preparar el entorno de base de datos; los datos de prueba y el flujo completo, al cerrar HU-01.
+Estado: el scaffolding de `frontend/` y `backend/` y el entorno de base de datos (PostgreSQL con Docker Compose y Prisma sin modelos) están creados y sus comandos se han comprobado. Las migraciones se documentarán con el modelo `Formation` (HU-01, backend); los datos de prueba y el flujo completo, al cerrar HU-01.
 
 **Requisitos**
 
 - Node.js `24.22.3`, fijado en `.nvmrc`. Con nvm, `nvm use` en la raíz activa esa versión (comprobado con nvm 0.40.3).
 - npm 11 (incluido con Node 24). Cada aplicación tiene su propio `package-lock.json`; no hay `package.json` en la raíz.
+- Docker con Docker Compose v2 (comprobado con Docker 29.8.2 y Compose v5.6.0) para PostgreSQL.
 
 **Instalación de dependencias**
 
 ```bash
 cd frontend && npm ci
 npx playwright install chromium   # navegador para las pruebas de extremo a extremo
-cd ../backend && npm ci
+cd ../backend && npm ci           # su postinstall ejecuta `prisma generate`
 ```
 
 **Arranque en desarrollo**
@@ -187,7 +188,56 @@ El frontend documenta `VITE_API_URL` en `frontend/.env.example`; todavía no con
 
 Jest se ejecuta con `node --experimental-vm-modules` (ya incluido en los scripts): los paquetes de NestJS 12 son solo ESM y Jest necesita las API experimentales de módulos de `vm` de Node para cargarlos desde las pruebas en CommonJS. La aplicación compilada no necesita el flag. La advertencia `ExperimentalWarning: VM Modules` es esperable.
 
-[POR COMPLETAR] PostgreSQL con Docker Compose, Prisma, variables de entorno del backend, migraciones y datos de prueba.
+**Base de datos local (PostgreSQL 18 con Docker Compose)**
+
+`docker-compose.yml`, en la raíz, define dos servicios con la imagen `postgres:18-alpine`, credenciales distintas y un volumen nombrado cada uno:
+
+| Servicio | Uso | Puerto | Base de datos | Volumen |
+|---|---|---|---|---|
+| `db` | Desarrollo | `127.0.0.1:5432` | `nivelia` | `nivelia_db-data` |
+| `db-test` | Pruebas | `127.0.0.1:5433` | `nivelia_test` | `nivelia_db-test-data` |
+
+1. Copia los ejemplos de variables y cambia las contraseñas. Los `.env` no se versionan; las credenciales de ambos archivos deben coincidir.
+
+   ```bash
+   cp .env.example .env                  # credenciales de los contenedores
+   cp backend/.env.example backend/.env  # PORT, FRONTEND_ORIGIN, DATABASE_URL, DATABASE_URL_TEST
+   ```
+
+2. Levanta PostgreSQL y espera a que ambos servicios estén sanos (`pg_isready`):
+
+   ```bash
+   docker compose up -d --wait
+   docker compose ps
+   ```
+
+3. Comprueba la conexión desde `backend/` con la CLI de Prisma, que no escribe en la base de datos. Debe responder «No migration found in prisma/migrations»; un error `P1000` indica credenciales incorrectas.
+
+   ```bash
+   cd backend
+   npx prisma migrate status                                          # desarrollo (DATABASE_URL)
+   DATABASE_URL="$(grep '^DATABASE_URL_TEST=' .env | cut -d= -f2-)" npx prisma migrate status  # pruebas
+   ```
+
+`docker compose down` elimina los contenedores y conserva los volúmenes: los datos persisten al volver a levantarlos. No uses `docker compose down -v` salvo que quieras borrar los datos. Desde PostgreSQL 18, la imagen guarda los datos en `/var/lib/postgresql/18/docker` y el volumen se monta en `/var/lib/postgresql`.
+
+**Prisma (7.10.1)**
+
+- `backend/prisma/schema.prisma` define el `datasource` y el generador `prisma-client` (`moduleFormat = "cjs"`), todavía sin modelos de dominio.
+- `backend/prisma7.config.ts` define la URL de conexión (`DATABASE_URL`) y la carpeta de migraciones. Prisma 7 no carga `.env` por sí mismo; el archivo usa el cargador nativo de Node.
+- El cliente se genera en `backend/src/generated/prisma/` (no se versiona) con `npx prisma generate`, que también se ejecuta al instalar con `npm ci`.
+- `PrismaModule` y `PrismaService` (`backend/src/prisma/`) dan acceso a la base de datos al resto de módulos.
+- Las pruebas e2e del backend usan siempre `DATABASE_URL_TEST` (`backend/test/setup-env.ts`) y necesitan el servicio `db-test` levantado. Fallan antes de ejecutar ninguna prueba si `DATABASE_URL_TEST` falta, no es una URL válida o apunta a la misma base que `DATABASE_URL`. Para decidirlo comparan el host (`localhost`, `127.0.0.1` y `::1` cuentan como el mismo), el puerto y el nombre de la base, e ignoran las credenciales y los demás parámetros. Los errores no muestran las URL.
+
+**Qué demuestra cada comprobación de la base de datos**
+
+| Comprobación | Comando | Qué demuestra |
+|---|---|---|
+| Arranque del backend | `cd backend && npm run start:dev` | Que Nest inicializa `PrismaModule`. No demuestra la conexión: con Prisma 7.10.1 y `@prisma/adapter-pg` 7.10.1, `$connect()` no abrió ninguna conexión al arrancar y el backend también arrancó con una contraseña incorrecta. La conexión se abre en la primera consulta. |
+| Conexión por CLI | `npx prisma migrate status` (paso 3) | Que la URL de `prisma7.config.ts` llega a PostgreSQL con credenciales válidas, sin escribir en la base de datos. No usa `PrismaService`. |
+| Conexión mediante `PrismaService` | `cd backend && npm run test:e2e` (`test/prisma.e2e-spec.ts`) | Que `PrismaService`, obtenido del módulo de Nest, ejecuta `SELECT 1` contra `DATABASE_URL_TEST` y cierra sus conexiones. La prueba falla si `db-test` no está disponible, y comprueba que unas credenciales incorrectas se rechazan. |
+
+Las migraciones y los datos de prueba se documentarán con el modelo `Formation`.
 
 ---
 
@@ -273,7 +323,9 @@ AI4Devs-finalproject/
 │   ├── prisma/
 │   │   ├── schema.prisma
 │   │   └── migrations/
+│   ├── prisma7.config.ts             # Configuración de la CLI de Prisma
 │   └── test/                         # Pruebas de integración de la API
+├── docker-compose.yml                # PostgreSQL local: desarrollo y pruebas
 ├── prompts.md
 └── readme.md
 ```
@@ -295,13 +347,16 @@ local abrirá directamente «Mis formaciones», sin inicio de sesión.
 Nivelia aún no está desplegado. El primer flujo de la Entrega 2 se
 ejecutará en local.
 
-- **Desarrollo local**: PostgreSQL se ejecutará en un contenedor con
-  Docker Compose. El frontend y el backend usarán sus servidores de
-  desarrollo.
-- **Configuración**: `.env.example` documentará las variables necesarias,
-  como `DATABASE_URL` y el origen del frontend, con valores de ejemplo
-  que no contengan secretos. La clave del servicio de IA se configurará
-  en el backend cuando se implemente HU-04.
+- **Desarrollo local**: PostgreSQL 18 se ejecuta con Docker Compose en
+  dos servicios, desarrollo (`db`, puerto 5432) y pruebas (`db-test`,
+  puerto 5433), publicados solo en `127.0.0.1` y con volúmenes propios.
+  El frontend y el backend usan sus servidores de desarrollo (ver §1.4).
+- **Configuración**: `.env.example` (raíz) documenta las credenciales de
+  los contenedores y `backend/.env.example` las variables del backend:
+  `PORT`, `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`. Los
+  valores de ejemplo no contienen secretos y los `.env` reales no se
+  versionan. La clave del servicio de IA se configurará en el backend
+  cuando se implemente HU-04.
 - **Despliegue**: el hosting del frontend, el backend y PostgreSQL
   se definirá cuando se planifique el primer despliegue.
 - **Integración y despliegue continuos**: se prevé ejecutar lint y pruebas
@@ -339,16 +394,42 @@ implementado:
 
 No están resueltos. Se mantienen las versiones del plan técnico, sin
 `overrides` ni `npm audit fix --force`. `npm audit --omit=dev` no informa
-de avisos en ninguna de las dos aplicaciones, pero las herramientas de
-desarrollo se ejecutan en el equipo local y lo harían en CI.
+de avisos en el frontend. En el backend informa del aviso de `effect`,
+porque `@prisma/client` declara `prisma` como dependencia opcional entre
+pares (*peer*), aunque `prisma` se instala como dependencia de desarrollo.
+Las herramientas de desarrollo se ejecutan en el equipo local y lo harían
+en CI.
 
 | Aviso | Paquete afectado | Lo introduce | Condición de exposición | Corrección disponible |
 |---|---|---|---|---|
 | [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) — moderada, CVSS 4.0 6.9. Consumo excesivo de CPU y memoria (solo disponibilidad) | `minimatch` `>=7.0.0 <11.0.1` (instaladas 9.0.9 y 10.2.6) | Frontend: CLI `shadcn` 4.23.0 → `ts-morph` ^26 → `@ts-morph/common` 0.27. Backend: `test-exclude` 7.0.2 (cobertura de Jest 30) | Un patrón glob controlado por un atacante, con `optimizationLevel >= 2`. Aquí los patrones proceden de la configuración del repositorio y de la CLI de shadcn | `minimatch` 11.0.1, fuera de los rangos de sus dependientes. `audit fix --force` instalaría `shadcn` 1.0.0 |
+| [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) (CVE-2026-121707) — alta, CVSS 4.0 8.7 en la base de datos de GitHub; «Moderate» en el aviso del repositorio de Effect. ReDoS en las expresiones regulares que compila `Schema.TemplateLiteral` (solo disponibilidad) | `effect` `<=3.22.0`: 3.20.0 instalada y una copia empaquetada dentro de `prisma/build/cli.js`, de versión desconocida | Backend: CLI `prisma` 7.10.1, mediante `@prisma/config` 7.10.1 (que fija `effect` 3.20.0) y su propio bundle | Decodificar entradas no confiables con un `Schema.TemplateLiteral` de dos o más tramos `Schema.String`. Ver «Análisis de `effect`» debajo | `effect` 3.22.1, fuera de la versión fijada por `@prisma/config`. No hay una versión 7.x de Prisma que lo corrija; `audit fix --force` instalaría `prisma` 6.12.0 |
 | [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) — moderada, CVSS 4.0 6.3. El recorrido continúa tras abortarlo (solo disponibilidad) | `glob` `>=9.0.0 <=14.0.1` (instaladas 10.5.0 y 13.0.7) | Backend: Jest 30.5.2 (`@jest/reporters`, `jest-config`, `jest-runtime`) y `test-exclude` | Uso de `signal` o `AbortSignal.timeout()` para limitar el recorrido, sobre patrones o directorios influidos por un atacante. No se ha comprobado si Jest usa `signal` | `glob` 14.0.2, fuera de los rangos de Jest. `audit fix --force` instalaría `jest` 29.7.0 |
 
-Revisar estos avisos cuando se publiquen versiones nuevas de `shadcn` o
-Jest, y antes de ejecutar pruebas de contribuciones externas en CI.
+**Análisis de `effect` (2026-11-22, Prisma 7.10.1)**
+
+Fuente: el aviso oficial ([GitHub Advisory Database](https://github.com/advisories/GHSA-7589-6fvf-x4pw) y [Effect-TS](https://github.com/Effect-TS/effect/security/advisories/GHSA-7589-6fvf-x4pw)). Afecta a las aplicaciones que decodifican entradas no confiables (`Schema.decodeUnknown`, `decodeUnknownSync` o `Schema.is`) con un `Schema.TemplateLiteral` de dos o más tramos `Schema.String`. El tiempo crece de forma cúbica: 5.000 caracteres bloquean el proceso unos 15 s. La mitigación que propone es limitar la longitud antes de aplicar el esquema; un `maxLength` encadenado no sirve, porque se aplica después de la expresión regular.
+
+Hechos observados en `node_modules`, por análisis estático del código instalado:
+
+- `@prisma/config` 7.10.1 usa `Schema.Struct`, `String`, `optional`, `NullOr`, `Boolean`, `Array`, `Any`, `NonEmptyString`, `mutable` y `decodeUnknownEither`, pero no `TemplateLiteral`. Decodifica el objeto que exporta `prisma7.config.ts`.
+- `prisma/build/cli.js` empaqueta su propia copia del módulo Schema de `effect`, con el comodín `[\s\S]*?` que corrige la 3.22.1. `npm audit` no la detecta. De esa copia, la CLI solo usa `Schema.String`, `Schema.Struct` y `Schema.decodeUnknownSync`. Los constructores `TemplateLiteral` y `TemplateLiteralParser` solo aparecen en su definición y en el objeto que los exporta, sin llamadas ni accesos dinámicos.
+- `@prisma/client/runtime`, `@prisma/adapter-pg`, `@prisma/driver-adapter-utils`, el cliente generado, `@prisma/dev` y `@prisma/studio-core` no cargan `effect` ni usan `TemplateLiteral`.
+
+Inferencias, no verificadas en ejecución:
+
+- Los comandos que usamos (`prisma generate`, `prisma migrate status` y, en adelante, `prisma migrate dev`) no parecen llegar a la expresión regular vulnerable. Además, las entradas que decodifican proceden de archivos del repositorio.
+- El servidor no parece expuesto, porque su código no carga `effect`.
+
+Limitaciones: el análisis es estático, sobre código minificado, y no se ha instrumentado ninguna ejecución. No cubre el motor de esquemas, que es un binario, y solo vale para Prisma 7.10.1. Se desconoce la versión de `effect` empaquetada en `cli.js`, así que una versión corregida de `@prisma/config` no corregiría esa copia y `npm audit` seguiría sin verla. El riesgo sigue pendiente: no se ha aplicado ningún `override` ni ninguna actualización forzada. Sigue siendo relevante si la CLI se ejecuta con configuración o código no confiables, por ejemplo en CI con contribuciones externas.
+
+**Scripts de instalación no aprobados**
+
+npm 11 no ejecuta los scripts de instalación de `prisma` (`preinstall`) ni de `@prisma/engines` (`postinstall`), porque no están aprobados en `allowScripts`. Se mantienen sin aprobar mientras los comandos necesarios funcionen sin ellos: con Prisma 7.10.1 se ha comprobado que funcionan `prisma --version`, `generate`, `migrate status` y `format`, y el binario del motor de esquemas está presente. Si un comando de Prisma falla por falta de un motor, revisa esta decisión antes de aprobar ningún script.
+
+Revisar estos avisos cuando se publiquen versiones nuevas de `shadcn`,
+Jest o Prisma 7, y antes de ejecutar pruebas de contribuciones externas
+en CI.
 
 ### **2.6. Tests**
 

@@ -6,6 +6,9 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 
+# Cliente de Prisma generado (`npx prisma generate`, también en postinstall)
+backend/src/generated/
+
 # Variables de entorno (solo se versionan los ejemplos)
 .env
 .env.*

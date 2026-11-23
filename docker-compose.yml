@@ -1,0 +1,45 @@
+# PostgreSQL local de Nivelia: desarrollo (5432) y pruebas (5433).
+# Las credenciales se leen del `.env` de la raíz (ver `.env.example`).
+# Los puertos solo se publican en 127.0.0.1.
+#
+# Desde PostgreSQL 18, la imagen oficial guarda los datos en
+# /var/lib/postgresql/18/docker (PGDATA) y declara el volumen en
+# /var/lib/postgresql; montar en /var/lib/postgresql/data no persiste.
+name: nivelia
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB en .env}
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-test:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_TEST_USER:?Define POSTGRES_TEST_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Define POSTGRES_TEST_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_TEST_DB:?Define POSTGRES_TEST_DB en .env}
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-test-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
+  db-test-data:

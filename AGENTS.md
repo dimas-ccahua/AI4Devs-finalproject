@@ -9,9 +9,10 @@ organizar temarios, seguir el avance y recibir sugerencias de proyectos
 de práctica con IA.
 
 La Entrega 1 contiene la documentación del producto. El scaffolding de
-`frontend/` y `backend/` ya existe (ver «Comandos comprobados»).
-Todavía no existen Docker Compose, Prisma, su esquema ni las migraciones,
-ni código de HU-01.
+`frontend/` y `backend/` y el entorno de base de datos (Docker Compose
+con PostgreSQL 18, Prisma 7 sin modelos, `PrismaModule` y `.env.example`)
+ya existen (ver «Comandos comprobados»). Todavía no existen modelos de
+dominio, migraciones ni código de HU-01.
 
 OpenSpec (CLI 2.1.1) está inicializado: existe `openspec/config.yaml`
 con el schema `spec-driven`. `openspec/specs/` está vacío y
@@ -59,8 +60,49 @@ fallan con `Must use import to load ES Module`. `jest-runtime` 30.5.2 solo
 permite `require(esm)` si existe `vm.SourceTextModule.prototype.hasAsyncGraph`,
 y Node 24 solo expone `vm.SourceTextModule` con ese flag.
 
-Los avisos de `npm audit` de `minimatch` y `glob` son riesgos pendientes de
-revisión (README §2.5). No los resuelvas con `overrides` ni con
+### Base de datos y Prisma
+
+- `docker compose up -d --wait` (raíz) levanta PostgreSQL 18: `db` en
+  127.0.0.1:5432 (desarrollo) y `db-test` en 127.0.0.1:5433 (pruebas),
+  con credenciales en el `.env` raíz (`.env.example`). Para parar usa
+  `docker compose down`; no uses `-v` ni borres volúmenes, que eliminan
+  los datos.
+- Variables del backend (`backend/.env.example`): `PORT`,
+  `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`. No introduzcas
+  otros nombres para lo mismo.
+- Prisma 7.10.1, versión exacta (`latest` en npm apunta a la RC de la 8).
+  La configuración está en `backend/prisma7.config.ts` y el esquema en
+  `backend/prisma/schema.prisma`. Ejecuta los comandos de Prisma desde
+  `backend/`.
+- El cliente se genera en `backend/src/generated/prisma/` (ignorado por
+  Git, ESLint y Prettier) con `npx prisma generate`, también en el
+  `postinstall`. Se importa desde `../generated/prisma/client`.
+- `npx prisma migrate status` comprueba la conexión sin escribir. Para la
+  base de prueba, pasa `DATABASE_URL` con el valor de `DATABASE_URL_TEST`:
+  `.env` no sobrescribe las variables ya definidas.
+- `npm run test:e2e` usa siempre `DATABASE_URL_TEST` (`test/setup-env.ts`)
+  y necesita `db-test` levantado. Rechaza, antes de ejecutar pruebas, una
+  `DATABASE_URL_TEST` ausente, inválida o que apunte a la misma base
+  (host, puerto y nombre) que `DATABASE_URL`; no debilites esa protección.
+  `test/prisma.e2e-spec.ts` comprueba la
+  conexión mediante `PrismaService` (`SELECT 1`) y el rechazo de
+  credenciales incorrectas.
+- Distingue tres comprobaciones: arranque del backend, conexión por CLI
+  y conexión mediante `PrismaService`. Solo la última prueba que el
+  backend se conecta. Con Prisma 7.10.1 y `@prisma/adapter-pg` 7.10.1,
+  `$connect()` no abrió conexión y el backend arrancó con una contraseña
+  incorrecta; no lo generalices a otras versiones o configuraciones.
+- No añadas endpoints de diagnóstico ni consultas de comprobación en
+  cada petición.
+- npm 11 no ejecuta los scripts de instalación de `prisma` ni de
+  `@prisma/engines` (no aprobados en `allowScripts`). El usuario decidió
+  mantenerlos sin aprobar mientras los comandos necesarios funcionen y
+  esta condición siga documentada (README §2.5). Si un comando de Prisma
+  falla por falta de un motor, informa antes de aprobar ningún script.
+
+Los avisos de `npm audit` de `minimatch`, `glob` y `effect` son riesgos
+pendientes de revisión (README §2.5). `prisma/build/cli.js` empaqueta su
+propia copia de `effect`, que `npm audit` no detecta. No los resuelvas con `overrides` ni con
 `npm audit fix --force` sin una decisión del usuario.
 
 El hook de `.claude/settings.json` formatea con Prettier los archivos de

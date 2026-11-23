@@ -1,0 +1,17 @@
+// Esquema de persistencia de Nivelia (Prisma ORM 7).
+// La URL de conexión se define en `prisma7.config.ts`, no aquí.
+// Todavía no hay modelos de dominio: `Formation` se añade en NIV-5.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  // El backend es CommonJS (Nest con `--type cjs`).
+  moduleFormat        = "cjs"
+  // Importaciones relativas sin extensión: Jest (ts-jest) no resuelve `.js`
+  // hacia los `.ts` generados.
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}

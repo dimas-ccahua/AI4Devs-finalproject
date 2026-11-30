@@ -607,11 +607,336 @@ lockfiles, Docker Compose ni Jira, y no creó commits.
 
 ### 4. Especificación de la API
 
-**Prompt 1:**
+**Prompt 1 — Aclaración del contrato del backend de HU-01**
 
-**Prompt 2:**
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonet 5.5.
+- **Contexto:** antes de iniciar OpenSpec para NIV-5, se detectaron
+  ambigüedades en los límites, los campos vacíos y null, y su
+  representación en OpenAPI.
 
-**Prompt 3:**
+```text
+Confirmo estas decisiones para NIV-5:
+
+- Los límites 200/100/150/2048 quedan acordados.
+- name se recorta; si queda vacío, se rechaza con HTTP 400.
+- category, institution y url se recortan. Si quedan vacíos,
+  se normalizan a null.
+- Los opcionales aceptan omisión y null explícito.
+- Solo se recortan valores que sean strings; otros tipos de entrada
+  se rechazan, sin convertirlos automáticamente a texto.
+- La URL no vacía debe ser absoluta y usar http o https.
+
+Alinea únicamente los puntos afectados del README:
+etiqueta de los límites, reglas y errores de validación, Ticket 2
+y esquema OpenAPI. El contrato debe representar correctamente
+la aceptación de cadenas vacías en los opcionales.
+
+Mantén el índice de created_at como decisión técnica pendiente
+del diseño de OpenSpec.
+
+No generes código, migraciones ni artefactos de OpenSpec.
+Resume brevemente los cambios documentales.
+```
+
+**Resultado y revisión humana:** Claude actualizó las reglas, el esquema OpenAPI y el Ticket 2 del
+README con las decisiones acordadas: límites, recorte de strings,
+rechazo de name vacío y normalización de opcionales a null.
+Comprobó la lectura del YAML y ejemplos de los patrones. Documentó
+la limitación de maxLength respecto al recorte. La validación del
+contrato y de las URL absolutas queda pendiente de implementación
+y pruebas. No generó código, migraciones ni artefactos de OpenSpec.
+
+
+**Prompt 2 — Ajustes de la especificación tras la revisión adversarial**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonet 5.5.
+- **Contexto:** la revisión adversarial de los cuatro artefactos de
+  OpenSpec de NIV-5 detectó inconsistencias y decisiones pendientes.
+  Se solicitaron ajustes en la especificación y la documentación antes
+  de implementar.
+
+```text
+Ajusta únicamente los artefactos y la documentación afectada:
+
+- A1–A3: registra la versión usada en la reproducción y exige verificar
+  el comportamiento con las dependencias reales al implementar.
+- Rechaza claves adicionales comprobando el cuerpo original; incluye
+  las claves especiales señaladas en las pruebas.
+- POST acepta application/json. Un Content-Type no admitido devuelve
+  415; documenta su respuesta. JSON mal formado devuelve 400.
+- Evita validaciones propias si el framework ya cumple el requisito.
+- Corrige la estrategia de reversión sin editar manualmente el historial
+  de Prisma ni proponer resets destructivos por defecto.
+- Completa la trazabilidad de criterios a pruebas y comprueba la solución
+  de OpenAPI contra los tipos de la versión prevista.
+
+Decisiones:
+- No crear el índice de created_at por ahora.
+- Aceptar HTTP/HTTPS sin distinguir mayúsculas.
+- Rechazar U+0000 con 400.
+- Añadir un CHECK para impedir name vacío o solo espacios en la BD,
+  coherente con su obligatoriedad.
+- El commit, push y PR requieren mi autorización explícita; las reglas
+  de cierre se aplican cuando la dé. Acláralo brevemente en AGENTS.md.
+
+No añadas otras restricciones de URL sin justificarlas. Conserva los
+riesgos no verificados como preguntas de diseño y prioriza los que
+afectan al contrato o a los datos.
+
+Valida el cambio y resume los ajustes y las decisiones aún pendientes.
+No implementes código, instales dependencias ni apliques migraciones.
+```
+
+**Resultado y revisión humana:** Claude ajustó los artefactos,
+README y AGENTS.md con las decisiones aprobadas y los hallazgos de
+la revisión. Informó que openspec validate --strict pasó. Quedaron
+preguntas de diseño y comprobaciones pendientes con las dependencias
+reales. No implementó código, instaló dependencias en el proyecto
+ni aplicó migraciones. La aprobación final quedó pendiente.
+
+
+**Continuación — Confirmación del contrato y pendientes**
+
+```text
+Confirmo 415 para POST sin Content-Type o con uno no admitido.
+Esta regla solo afecta al POST; no debe bloquear GET ni el preflight
+OPTIONS de CORS.
+
+Registra en NIV-5 las decisiones aprobadas: 415, CHECK de name,
+rechazo de U+0000, esquemas HTTP/HTTPS sin distinguir mayúsculas
+y ausencia de índice en created_at.
+
+Asegura que tasks.md incluya resolver y comprobar los pendientes
+enumerados. Si alguno exige cambiar el contrato, consúltamelo antes
+de implementarlo. Las pruebas definitivas usarán las versiones reales
+del proyecto.
+
+No implementes todavía. Resume únicamente los cambios.
+```
+
+**Resultado y revisión humana:** Claude limitó la respuesta 415
+al POST y añadió comprobaciones para que GET y OPTIONS no resulten
+afectados. Actualizó el diseño y las tareas para resolver los pendientes
+con las dependencias reales y consultar antes de cambiar el contrato.
+Registró las cinco decisiones aprobadas en NIV-5, que continúa
+«En curso». Informó que openspec validate --strict pasó.
+No implementó código ni creó commits.
+
+**Prompt 3 — Implementación del backend de HU-01 con OpenSpec**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonnet 5.5.
+- **Excepción al flujo:** los cuatro artefactos (`proposal`, `specs`,
+  `design` y `tasks`) se generaron de una vez con
+  `/openspec-propose hu-01-backend-formations`, por elección explícita del
+  usuario («elije la opcion 2»), en lugar de uno cada vez. Después se
+  revisaron con `adversarial-reviewer` en solo lectura y se ajustaron
+  (Prompt 2).
+
+```text
+/openspec-apply-change hu-01-backend-formations
+```
+
+**Resultado y revisión humana:** Claude creó el modelo y el borrador de
+la migración y se detuvo para presentar el SQL.
+
+**Continuación — Aprobación del SQL**
+
+```text
+Apruebo el SQL de la migración. Continúa con la tarea 1.4.
+```
+
+**Resultado y revisión humana:** Claude aplicó la migración, implementó
+la validación, los dos endpoints, CORS y OpenAPI con sus pruebas, y se
+detuvo con cuatro decisiones que afectaban al contrato: suplentes
+sueltos guardados alterados, URL incompatibles con `format: uri`, el 413
+no documentado y URL permisivas.
+
+**Continuación — Decisiones sobre los pendientes**
+
+```text
+Apruebo 1A, 2A, 3A y 4B:
+
+- Rechaza caracteres suplentes sueltos con 400, conservando Unicode válido.
+- Quita format: uri de Formation.url.
+- Documenta el 413 y el límite efectivo del cuerpo.
+- Rechaza URL con usuario o contraseña con 400. No añadas otras restricciones.
+
+Actualiza la especificación, el contrato y las pruebas afectadas.
+Completa las verificaciones y la documentación pendientes.
+Deja NIV-5 en «En revisión» si cumple sus criterios.
+No crees commits ni comiences NIV-6.
+```
+
+**Resultado y revisión humana:** Claude aplicó las cuatro decisiones y
+actualizó la especificación, README §4, OpenAPI y las pruebas. Ejecutó
+`build`, `lint`, `format:check`, la comprobación de tipos, 122 pruebas
+unitarias y 192 e2e, además de una prueba manual con reinicio del
+backend. No creó commits. La revisión del resultado queda pendiente.
+
+**Continuación — Revisión adversarial de la implementación**
+
+```text
+Usa adversarial-reviewer para revisar la implementación de NIV-5
+contra la especificación y sus criterios de aceptación.
+Solo lectura; devuelve hallazgos relevantes. No modifiques archivos
+ni estados.
+```
+
+**Resultado y revisión humana:** el revisor confirmó que un JSON muy
+anidado respondía 500 en lugar de 400, señaló una sospecha sobre
+`VARCHAR`, huecos de pruebas y documentación obsoleta.
+
+**Continuación — Correcciones tras la revisión**
+
+```text
+Corrige el 500 rechazando los valores no permitidos antes de la
+transformación, sin recorrer recursivamente el contenido.
+Conserva null en los opcionales y añade pruebas de regresión
+contra el endpoint real con cuerpos y campos muy anidados.
+
+Comprueba la sospecha de VARCHAR en db-test y corrige la comparación
+de OpenAPI para contrastarla con README §4. Actualiza la documentación
+obsoleta y el comentario de Jira con los resultados reales.
+
+Mi orden de ejecutar apply-change fue la aprobación de la especificación.
+No inventes el modelo histórico pendiente en prompts.md.
+
+Ejecuta las comprobaciones afectadas y la suite e2e.
+Mantén NIV-5 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** el usuario confirmó que su orden de
+ejecutar `/openspec-apply-change` fue la aprobación de la
+especificación. Claude corrigió el 500 en el *guard*, añadió pruebas de
+regresión, hizo que la prueba de OpenAPI lea README §4 y confirmó que la
+base trunca los espacios sobrantes de `VARCHAR`; esa discrepancia con la
+spec queda pendiente de decisión. El modelo del registro histórico sigue
+sin completar.
+
+**Continuación — Decisión sobre `VARCHAR`**
+
+```text
+Elijo A. Ajusta la especificación y la documentación para describir
+con precisión el comportamiento de VARCHAR: el exceso compuesto
+solo por espacios finales puede truncarse en escrituras SQL directas.
+La API mantiene la validación acordada.
+
+Mantén NIV-5 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** Claude ajustó la especificación, el
+diseño y README §3.2, sin cambiar código ni migraciones.
+
+**Continuación — Cierre de la tarea 5.3**
+
+```text
+Actualiza el comentario de NIV-5 con la decisión A ya resuelta.
+En el modelo histórico pendiente, registra «no confirmado».
+Comprueba si con ello se completa la tarea 5.3.
+
+Mantén NIV-5 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** por decisión del usuario, el modelo de
+«Aprobación final del plan técnico» consta como «no confirmado». Claude
+comprobó los requisitos de la tarea 5.3 y actualizó el comentario de
+NIV-5.
+
+
+
+**Continuación — Revisión adversarial de la implementación**
+
+```text
+Usa adversarial-reviewer para revisar la implementación de NIV-5
+contra la especificación y sus criterios de aceptación.
+Solo lectura; devuelve hallazgos relevantes.
+No modifiques archivos ni estados.
+```
+
+**Resultado y revisión humana:** la revisión adversarial detectó un
+error confirmado: entradas JSON muy anidadas provocan un 500 en lugar
+de 400 durante la transformación. También señaló huecos de pruebas,
+documentación desactualizada y una sospecha sobre VARCHAR pendiente
+de comprobar. No modificó archivos ni estados. NIV-5 permanece
+«En revisión»; la corrección y su verificación quedan pendientes.
+
+
+**Continuación — Correcciones tras la revisión adversarial**
+
+```text
+Corrige el 500 rechazando los valores no permitidos antes de la
+transformación, sin recorrer recursivamente el contenido.
+Conserva null en los opcionales y añade pruebas de regresión
+contra el endpoint real con cuerpos y campos muy anidados.
+
+Comprueba la sospecha de VARCHAR en db-test y corrige la comparación
+de OpenAPI para contrastarla con README §4. Actualiza la documentación
+obsoleta y el comentario de Jira con los resultados reales.
+
+Mi orden de ejecutar apply-change fue la aprobación de la especificación.
+No inventes el modelo histórico pendiente en prompts.md.
+
+Ejecuta las comprobaciones afectadas y la suite e2e.
+Mantén NIV-5 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** Claude corrigió el 500 causado por
+entradas muy anidadas; los 12 casos de regresión ahora responden 400.
+La prueba de OpenAPI contrasta el documento generado con README §4.
+Informó que pasaron instalación reproducible, build, lint, formato,
+tipos, 122 pruebas unitarias y 208 e2e. Los 21 avisos de dependencias
+permanecen pendientes.
+
+Confirmó que PostgreSQL puede truncar el exceso de espacios finales
+en escrituras directas sobre VARCHAR, sin afectar a la validación de
+la API. Quedó pendiente decidir cómo reflejarlo en la especificación
+y completar el modelo histórico en prompts.md. NIV-5 sigue
+«En revisión», sin commits.
+
+
+**Continuación — Decisión sobre el comportamiento de VARCHAR**
+
+```text
+Elijo A. Ajusta la especificación y la documentación para describir
+con precisión el comportamiento de VARCHAR: el exceso compuesto
+solo por espacios finales puede truncarse en escrituras SQL directas.
+La API mantiene la validación acordada.
+
+Mantén NIV-5 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** elegí documentar el comportamiento
+de VARCHAR sin cambiar código ni migraciones. Claude actualizó la
+especificación, el diseño y el README, manteniendo la validación de
+la API. Informó que pasaron la validación estricta de OpenSpec,
+formato y 48 pruebas e2e de integridad y OpenAPI; no repitió la suite
+completa. Quedaron pendientes actualizar el comentario de Jira y
+completar el modelo histórico. NIV-5 sigue «En revisión», sin commits.
+
+Solicité actualizar el comentario de NIV-5 con la decisión resuelta,
+registrar el modelo histórico como «no confirmado» y comprobar el
+cierre de la tarea 5.3. Claude actualizó Jira con la decisión resuelta, registró el modelo
+histórico como «no confirmado» y completó la tarea 5.3. Informó
+25 de 25 tareas completadas, validación estricta correcta y
+122 pruebas unitarias y 208 e2e aprobadas. NIV-5 permanece
+«En revisión», sin commits.
+
+**Revisión manual:** comprobé la creación con HTTP 201, el listado
+con HTTP 200 y la persistencia de la formación con el mismo id tras
+reiniciar el backend. Un nombre con solo espacios devolvió HTTP 400.
+
+**Aprobación de cierre:** confirmé que el intento inválido no creó
+otro registro y aprobé NIV-5. Solicité registrar mi revisión y moverlo
+a «Finalizada», sin iniciar NIV-6 ni crear commits.
+
+Claude registró mi revisión manual y movió NIV-5 a «Finalizada».
+No inició NIV-6 ni creó commits.
+
+El cambio OpenSpec se archivó con su especificación sincronizada.
+Claude informó que la validación estricta de las specs pasó.
 
 ---
 
@@ -1070,7 +1395,7 @@ de PostgreSQL. No instaló dependencias ni generó código.
 
 **Aprobación final del plan técnico**
 
-- **Modelo:** [modelo utilizado].
+- **Modelo:** no confirmado.
 
 ```text
 Acepto el puerto 3001 para el backend y PostgreSQL 18 para Nivelia.

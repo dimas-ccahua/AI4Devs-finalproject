@@ -25,7 +25,7 @@ Nivelia
 
 Nivelia es una aplicación web para personas que estudian en distintas plataformas o instituciones. Les permite registrar sus formaciones en un solo lugar, organizar el temario en bloques y lecciones, retomar el estudio desde la próxima lección pendiente y recibir sugerencias de proyectos de práctica, generadas con IA, basadas en las lecciones que han marcado como completadas.
 
-**Convención de este documento.** Este README corresponde a la Entrega 1 (documentación técnica). Todavía no hay código, pruebas ejecutadas ni despliegues. Cada decisión se marca así:
+**Convención de este documento.** Este README documenta el producto desde la Entrega 1 y se actualiza durante la implementación. A 2026-11-30 está implementado y probado el backend de HU-01; el frontend y el despliegue están pendientes. Cada decisión se marca así:
 
 - **[Acordado]**: decisión tomada que guía la implementación.
 - **[Propuesta]**: recomendación de este borrador, pendiente de validación.
@@ -151,7 +151,7 @@ flowchart LR
 
 ### **1.4. Instrucciones de instalación:**
 
-Estado: el scaffolding de `frontend/` y `backend/` y el entorno de base de datos (PostgreSQL con Docker Compose y Prisma sin modelos) están creados y sus comandos se han comprobado. Las migraciones se documentarán con el modelo `Formation` (HU-01, backend); los datos de prueba y el flujo completo, al cerrar HU-01.
+Estado: están creados el scaffolding, el entorno de base de datos y el backend de HU-01 (modelo `Formation`, su migración, `POST /formations` y `GET /formations`). El frontend de HU-01 está pendiente; el flujo completo y los datos de prueba se documentarán al cerrar HU-01.
 
 **Requisitos**
 
@@ -211,19 +211,39 @@ Jest se ejecuta con `node --experimental-vm-modules` (ya incluido en los scripts
    docker compose ps
    ```
 
-3. Comprueba la conexión desde `backend/` con la CLI de Prisma, que no escribe en la base de datos. Debe responder «No migration found in prisma/migrations»; un error `P1000` indica credenciales incorrectas.
+3. Aplica las migraciones desde `backend/` en las dos bases. `migrate deploy` solo aplica las migraciones versionadas que falten.
 
    ```bash
    cd backend
-   npx prisma migrate status                                          # desarrollo (DATABASE_URL)
+   npx prisma migrate deploy                                          # desarrollo (DATABASE_URL)
+   DATABASE_URL="$(grep '^DATABASE_URL_TEST=' .env | cut -d= -f2-)" npx prisma migrate deploy  # pruebas
+   npx prisma generate                                                # Prisma 7 no lo ejecuta al migrar
+   ```
+
+4. Comprueba el estado con la CLI de Prisma, que no escribe en la base de datos. Debe responder «Database schema is up to date!»; un error `P1000` indica credenciales incorrectas.
+
+   ```bash
+   npx prisma migrate status                                          # desarrollo
    DATABASE_URL="$(grep '^DATABASE_URL_TEST=' .env | cut -d= -f2-)" npx prisma migrate status  # pruebas
    ```
+
+**API en local**
+
+Con las bases migradas y `npm run start:dev` en `backend/`, la documentación interactiva está en `http://localhost:3001/docs` y el documento OpenAPI en `http://localhost:3001/docs-json`. El backend no arranca si `FRONTEND_ORIGIN` falta, está vacía o es `*`.
+
+```bash
+curl -X POST http://localhost:3001/formations \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"AI4Devs","type":"SPECIALIZED_PROGRAM"}'
+curl http://localhost:3001/formations
+```
 
 `docker compose down` elimina los contenedores y conserva los volúmenes: los datos persisten al volver a levantarlos. No uses `docker compose down -v` salvo que quieras borrar los datos. Desde PostgreSQL 18, la imagen guarda los datos en `/var/lib/postgresql/18/docker` y el volumen se monta en `/var/lib/postgresql`.
 
 **Prisma (7.10.1)**
 
-- `backend/prisma/schema.prisma` define el `datasource` y el generador `prisma-client` (`moduleFormat = "cjs"`), todavía sin modelos de dominio.
+- `backend/prisma/schema.prisma` define el `datasource`, el generador `prisma-client` (`moduleFormat = "cjs"`), el enum `FormationType` y el modelo `Formation`.
+- `backend/prisma/migrations/` contiene la migración `create_formations`. La restricción `CHECK` de `name` está escrita a mano en su SQL, porque Prisma no la declara en el esquema. Una migración nueva se crea con `npx prisma migrate dev --create-only --name <nombre>`, se revisa y se aplica; una ya aplicada no se edita ni se borra. No aceptes un *reset* sin decidirlo.
 - `backend/prisma7.config.ts` define la URL de conexión (`DATABASE_URL`) y la carpeta de migraciones. Prisma 7 no carga `.env` por sí mismo; el archivo usa el cargador nativo de Node.
 - El cliente se genera en `backend/src/generated/prisma/` (no se versiona) con `npx prisma generate`, que también se ejecuta al instalar con `npm ci`.
 - `PrismaModule` y `PrismaService` (`backend/src/prisma/`) dan acceso a la base de datos al resto de módulos.
@@ -234,10 +254,10 @@ Jest se ejecuta con `node --experimental-vm-modules` (ya incluido en los scripts
 | Comprobación | Comando | Qué demuestra |
 |---|---|---|
 | Arranque del backend | `cd backend && npm run start:dev` | Que Nest inicializa `PrismaModule`. No demuestra la conexión: con Prisma 7.10.1 y `@prisma/adapter-pg` 7.10.1, `$connect()` no abrió ninguna conexión al arrancar y el backend también arrancó con una contraseña incorrecta. La conexión se abre en la primera consulta. |
-| Conexión por CLI | `npx prisma migrate status` (paso 3) | Que la URL de `prisma7.config.ts` llega a PostgreSQL con credenciales válidas, sin escribir en la base de datos. No usa `PrismaService`. |
+| Conexión por CLI | `npx prisma migrate status` (paso 4) | Que la URL de `prisma7.config.ts` llega a PostgreSQL con credenciales válidas, sin escribir en la base de datos. No usa `PrismaService`. |
 | Conexión mediante `PrismaService` | `cd backend && npm run test:e2e` (`test/prisma.e2e-spec.ts`) | Que `PrismaService`, obtenido del módulo de Nest, ejecuta `SELECT 1` contra `DATABASE_URL_TEST` y cierra sus conexiones. La prueba falla si `db-test` no está disponible, y comprueba que unas credenciales incorrectas se rechazan. |
 
-Las migraciones y los datos de prueba se documentarán con el modelo `Formation`.
+Las pruebas e2e necesitan la base de prueba migrada y borran las filas de `formations` en ella. Todavía no hay datos de prueba de ejemplo.
 
 ---
 
@@ -366,20 +386,25 @@ ejecutará en local.
 
 ### **2.5. Seguridad**
 
-Las siguientes medidas forman parte del diseño previsto y aún no se han
-implementado:
+Estado a 2026-11-30: el backend de HU-01 implementa la validación de
+entradas, el acceso a datos con Prisma y CORS. El resto (enlaces externos,
+uso de IA y autenticación) aún no está implementado.
 
-- **Validación de entradas**: el backend usará DTO y un `ValidationPipe`
-  global con `whitelist` y `forbidNonWhitelisted`. Se validarán las
-  longitudes máximas y solo se admitirán enlaces `http` o `https`.
-- **Acceso a datos**: se usará el cliente de Prisma para las consultas.
+- **Validación de entradas**: el backend usa DTO y un `ValidationPipe`
+  global con `whitelist` y `forbidNonWhitelisted`. Valida las longitudes
+  máximas, rechaza U+0000 y los suplentes sueltos, y solo admite enlaces
+  `http` o `https` sin usuario ni contraseña. El cuerpo está limitado a
+  102400 bytes. `POST /formations` solo admite `application/json` y comprueba las
+  claves del cuerpo original, incluidas las que el framework descarta antes
+  de validar (como `__proto__` o `constructor`).
+- **Acceso a datos**: se usa el cliente de Prisma para las consultas.
   Si se necesita SQL directo, se usarán parámetros en lugar de concatenar
   datos recibidos del usuario.
 - **Secretos**: las credenciales de la base de datos y la clave del
   proveedor de IA se configurarán en el entorno del backend, fuera del
   repositorio.
-- **CORS**: la API permitirá solicitudes del navegador desde el origen
-  del frontend configurado. CORS no sustituye al control de acceso.
+- **CORS**: la API permite solicitudes del navegador desde el origen
+  del frontend configurado y no arranca sin un origen concreto. CORS no sustituye al control de acceso.
 - **Enlaces externos**: si un enlace a una formación se abre en una
   pestaña nueva, se usará `rel="noopener noreferrer"`.
 - **Uso de IA (HU-04)**: se limitarán las peticiones al endpoint de
@@ -389,6 +414,15 @@ implementado:
 - **Autenticación y multiusuario**: la demo de la Entrega 2 será local,
   de un solo usuario y sin inicio de sesión. Las cuentas y el aislamiento
   de datos se evaluarán antes de habilitar el uso compartido.
+
+**Dependencias añadidas por HU-01 (2026-11-30)**
+
+Se añadieron `@nestjs/swagger` 12.1.2, `class-validator` 0.15.1 y
+`class-transformer` 0.5.1. `npm audit` en `backend/` informa los mismos 21
+avisos que antes de añadirlas (18 moderados y 3 altos), sobre los mismos
+paquetes; no se repitió el resto de la auditoría siguiente. `swagger-ui-dist`
+introduce `@scarf/scarf` 1.4.0, cuyo `postinstall` envía analítica de
+instalación: npm no lo ejecuta porque no está aprobado y se mantiene así.
 
 **Auditoría de dependencias (2026-11-23)**
 
@@ -509,7 +543,13 @@ Revisar estos riesgos:
 
 ### **2.6. Tests**
 
-Plan de pruebas del MVP. Aún no se ha ejecutado ninguna prueba.
+Plan de pruebas del MVP.
+
+**Ejecutado a 2026-11-30 (backend de HU-01):** `npm test`, 122 de 122
+(DTO y validadores); `npm run test:e2e`, 208 de 208 contra la base de
+prueba (restricciones de la base, creación, listado, rechazos, valores
+muy anidados, errores, CORS y comparación de OpenAPI con la sección 4). Las pruebas del avance, del frontend y de extremo a
+extremo de esta sección aún no se han implementado.
 
 - **Unitarias**:
   - **Backend (Jest)**: comprobar el cálculo del avance y de la próxima
@@ -582,13 +622,15 @@ Representa una formación del usuario. Solo `name` y `type` son obligatorios **[
 | Campo (Prisma / columna) | Tipo | Restricciones | Descripción | Etiqueta en la interfaz |
 |---|---|---|---|---|
 | `id` / `id` | UUID | PK, NOT NULL | Identificador. | — |
-| `name` / `name` | VARCHAR(200) | NOT NULL, 1–200 caracteres sin espacios iniciales o finales | Nombre de la formación. | Nombre |
+| `name` / `name` | VARCHAR(200) | NOT NULL, 1–200 caracteres sin espacios iniciales o finales (los recorta la API); `CHECK`: no vacío ni solo espacios | Nombre de la formación. | Nombre |
 | `type` / `type` | Enum `FormationType` | NOT NULL | Tipo de formación. | Tipo de formación |
 | `category` / `category` | VARCHAR(100) | NULL | Área de estudio, texto libre. | Categoría temática |
 | `institution` / `institution` | VARCHAR(150) | NULL | Quién ofrece la formación o dónde se sigue, texto libre. | Institución o plataforma |
-| `url` / `url` | VARCHAR(2048) | NULL; si existe, URL absoluta `http` o `https` | Enlace a la formación original. | URL |
+| `url` / `url` | VARCHAR(2048) | NULL; si existe, URL absoluta `http` o `https` sin credenciales (lo valida la API) | Enlace a la formación original. | URL |
 | `createdAt` / `created_at` | TIMESTAMPTZ | NOT NULL, `now()` | Fecha de alta. Ordena el listado. | — |
 | `updatedAt` / `updated_at` | TIMESTAMPTZ | NOT NULL, `@updatedAt` | Última modificación. | — |
+
+**Longitudes en la base de datos.** `VARCHAR(n)` nunca almacena más de `n` caracteres. En una escritura SQL directa, si el exceso está formado solo por espacios finales (U+0020), PostgreSQL trunca el texto a `n` sin error; cualquier otro exceso rechaza la escritura. La API no depende de ese comportamiento: recorta y valida las longitudes antes de escribir (sección 4).
 
 Relación: una formación tiene de 0 a N bloques (1:N). Si no tiene bloques ni lecciones, la formación es válida y se muestra «Sin temario».
 
@@ -662,16 +704,24 @@ Relación: N:1 con Block. La relación con Formation es indirecta, a través del
 
 **Correspondencia de nombres.** Los campos JSON de la API coinciden con los campos del modelo Prisma `Formation` (sección 3.2): `id`, `name`, `type`, `category`, `institution`, `url`, `createdAt`, `updatedAt`. Solo cambia la columna física en snake_case.
 
-**Reglas de validación [Propuesta: límites concretos]:**
+**Reglas de validación [Acordado]:**
+
+Se recortan los espacios iniciales y finales solo de los valores de tipo string. Un valor de otro tipo (número, booleano, objeto o array) en un campo de texto se rechaza con `400`; no se convierte a texto. Las longitudes máximas se comprueban sobre el valor ya recortado, en caracteres Unicode. Un campo de texto que contenga el carácter nulo (U+0000) o un carácter suplente suelto (U+D800–U+DFFF sin pareja) se rechaza con `400`; el resto del Unicode válido, incluidos los emojis, se conserva.
+
+`POST /formations` solo admite `Content-Type: application/json` (se aceptan parámetros como `charset=utf-8`). Otro tipo, o su ausencia, devuelve `415`. Un JSON mal formado devuelve `400`.
+
+**Tamaño del cuerpo.** El límite es de 102400 bytes (100 KiB), medidos tras descomprimir: un cuerpo `application/json` o `application/x-www-form-urlencoded` que lo supere devuelve `413`, igual que un formulario con más de 1000 parámetros. En esos dos tipos, los errores de lectura del cuerpo preceden al `415` (un formulario con más de 32 niveles de anidamiento devuelve `400`).
 
 | Campo | Obligatorio | Regla |
 |---|---|---|
-| `name` | Sí | String; se eliminan los espacios iniciales y finales; 1–200 caracteres. |
+| `name` | Sí | String; se recorta; 1–200 caracteres. Si queda vacío tras recortar (`""` o solo espacios), se rechaza con `400`; nunca se convierte a `null`. |
 | `type` | Sí | Uno de los valores de `FormationType`. |
-| `category` | No | String de hasta 100 caracteres o `null`. Una cadena vacía se guarda como `null`. |
-| `institution` | No | String de hasta 150 caracteres o `null`. Una cadena vacía se guarda como `null`. |
-| `url` | No | URL absoluta `http` o `https` de hasta 2048 caracteres, o `null`. Una cadena vacía se guarda como `null`. |
+| `category` | No | Se puede omitir o enviar `null`. Si es string, se recorta; si queda vacío, se guarda como `null`; si no, hasta 100 caracteres. |
+| `institution` | No | Se puede omitir o enviar `null`. Si es string, se recorta; si queda vacío, se guarda como `null`; si no, hasta 150 caracteres. |
+| `url` | No | Se puede omitir o enviar `null`. Si es string, se recorta; si queda vacío, se guarda como `null`; si no, debe ser una URL absoluta `http` o `https` (sin distinguir mayúsculas), sin usuario ni contraseña, de hasta 2048 caracteres. Se guarda tal como se envía, solo recortada. |
 | Otros campos | — | Se rechazan con `400`. `id`, `createdAt` y `updatedAt` los asigna el servidor. |
+
+Un campo opcional omitido, `null` o vacío tras recortar se devuelve como `null` en el recurso creado.
 
 ```yaml
 openapi: 3.0.3
@@ -727,8 +777,12 @@ paths:
                 updatedAt: '2026-11-16T10:00:00.000Z'
         '400':
           description: >
-            Datos inválidos: falta `name` o `type`, `type` no está en el enum,
-            se supera una longitud máxima, `url` no es http/https o se envía un campo no permitido.
+            Datos inválidos: falta `name` o `type`, `name` queda vacío tras recortar,
+            `type` no está en el enum, un campo de texto no es string, se supera
+            una longitud máxima, `url` no vacía no es una URL absoluta http/https,
+            un texto contiene U+0000 o un carácter suplente suelto, `url` lleva usuario o
+            contraseña, se envía un campo no permitido o el cuerpo
+            no es un objeto JSON válido.
           content:
             application/json:
               schema:
@@ -739,6 +793,28 @@ paths:
                   - name should not be empty
                   - type must be one of the following values: COURSE, SPECIALIZED_PROGRAM, DIPLOMA, MASTERS, DOCTORATE, SELF_STUDY_PATH, OTHER
                 error: Bad Request
+        '413':
+          description: >
+            El cuerpo supera 102400 bytes (100 KiB), ya descomprimido, o un
+            formulario `urlencoded` supera 1000 parámetros.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 413
+                message: request entity too large
+        '415':
+          description: >
+            `Content-Type` ausente o distinto de `application/json`,
+            o codificación de caracteres no admitida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 415
+                message: Unsupported Media Type
         '500':
           $ref: '#/components/responses/InternalError'
     get:
@@ -786,26 +862,36 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-          description: Nombre de la formación (se recortan los espacios).
+          pattern: '\S'
+          description: >
+            Nombre de la formación. Se recortan los espacios iniciales y finales;
+            la longitud se comprueba tras recortar. Vacío o solo espacios → 400.
         type:
           $ref: '#/components/schemas/FormationType'
         category:
           type: string
           nullable: true
           maxLength: 100
-          description: Categoría temática.
+          description: >
+            Categoría temática. Se recorta; la longitud se comprueba tras recortar.
+            Omitida, `null`, `""` o solo espacios se guarda como `null`.
         institution:
           type: string
           nullable: true
           maxLength: 150
-          description: Institución o plataforma.
+          description: >
+            Institución o plataforma. Se recorta; la longitud se comprueba tras recortar.
+            Omitida, `null`, `""` o solo espacios se guarda como `null`.
         url:
           type: string
-          format: uri
           nullable: true
           maxLength: 2048
-          pattern: '^https?://'
-          description: URL de la formación original.
+          pattern: '^\s*$|^\s*[Hh][Tt][Tt][Pp][Ss]?://'
+          description: >
+            URL de la formación original. Se recorta; la longitud se comprueba tras
+            recortar. Omitida, `null`, `""` o solo espacios se guarda como `null`.
+            Si no queda vacía, debe ser una URL absoluta `http` o `https`
+            (sin distinguir mayúsculas), sin usuario ni contraseña.
     Formation:
       type: object
       required: [id, name, type, category, institution, url, createdAt, updatedAt]
@@ -825,7 +911,6 @@ components:
           nullable: true
         url:
           type: string
-          format: uri
           nullable: true
         createdAt:
           type: string
@@ -859,7 +944,7 @@ components:
             message: Internal server error
 ```
 
-> La URL de los ejemplos (`https://example.com/...`) es ilustrativa. El servidor base y el puerto se definirán con la instalación. [POR COMPLETAR]
+> La URL de los ejemplos (`https://example.com/...`) es ilustrativa. En local, el servidor base es `http://localhost:3001` (puerto configurable con `PORT`), y el backend publica este contrato en `/docs` y `/docs-json`. El servidor de un despliegue se definirá más adelante. [POR COMPLETAR]
 
 ---
 
@@ -956,7 +1041,7 @@ Los tres tickets implementan **HU-01** y forman el primer flujo de la Entrega 2.
 5. **Frontend — Ticket 3.** Formulario «Añadir formación» y listado «Mis formaciones».
 6. **[Tarea de cierre] Verificación y documentación.** Ejecutar las pruebas de la sección 2.6 y comprobar el flujo completo «crear → recargar → sigue en el listado»; contrastar lo implementado con las especificaciones revisadas; registrar qué se ejecutó y su resultado; completar las instrucciones de instalación (sección 1.4) y actualizar el registro de IA (`prompts.md`).
 
-Esta sección describe el plan de trabajo; ninguna de estas tareas se ha completado todavía. Los estados, responsables, prioridades y dependencias operativas de los tickets y las tareas se gestionan en Jira (proyecto Nivelia, clave `NIV`) y se consultan allí; este documento no los replica.
+Esta sección describe el plan de trabajo. Los estados, responsables, prioridades y dependencias operativas de los tickets y las tareas se gestionan en Jira (proyecto Nivelia, clave `NIV`) y se consultan allí; este documento no los replica.
 
 **Ticket 1 — [Base de datos] Crear el modelo `Formation` y la migración de `formations`**
 
@@ -967,12 +1052,13 @@ Esta sección describe el plan de trabajo; ninguna de estas tareas se ha complet
   1. Definir el enum `FormationType` con los siete valores de la sección 3.2.
   2. Definir el modelo `Formation` con `id` (UUID por defecto), `name`, `type`, `category?`, `institution?`, `url?`, `createdAt` y `updatedAt`, con longitudes `@db.VarChar` y mapeo a `formations` en snake_case.
   3. Generar la migración inicial con `prisma migrate dev` y versionarla en `backend/prisma/migrations/`.
-  4. Añadir un índice sobre `created_at` para ordenar el listado. [Propuesta]
+  4. Añadir a la migración una restricción `CHECK` que impida un `name` vacío o solo con espacios. No crear por ahora un índice sobre `created_at`. [Acordado]
   5. Comprobar que `DATABASE_URL` sigue documentada en `.env.example` (se documenta al preparar el entorno de base de datos).
 - **Criterios de aceptación:**
   - La migración se aplica sin errores sobre una base de datos vacía y crea la tabla `formations` y el tipo enum.
   - Insertar un registro solo con `name` y `type` funciona; `category`, `institution` y `url` quedan en `NULL`.
   - Insertar sin `name` o sin `type`, o con un `type` fuera del enum, falla por restricción de la base de datos.
+  - Insertar un `name` vacío o solo con espacios falla por restricción de la base de datos.
   - El cliente de Prisma generado expone el modelo `Formation` con los tipos esperados.
 - **Fuera de alcance:** tablas `blocks` y `lessons` (HU-02).
 
@@ -983,8 +1069,8 @@ Esta sección describe el plan de trabajo; ninguna de estas tareas se ha complet
 - **Dependencias:** Ticket 1.
 - **Tareas:**
   1. Crear el módulo `formations` con su controlador y su servicio, que usa el `PrismaService` compartido preparado con el entorno de base de datos.
-  2. Crear `CreateFormationDto` con `class-validator` y `class-transformer`: `name` obligatorio (recorte y 1–200), `type` en el enum, `category` (≤ 100), `institution` (≤ 150) y `url` (http/https, ≤ 2048) opcionales; cadenas vacías convertidas a `null`.
-  3. Activar un `ValidationPipe` global con `whitelist`, `forbidNonWhitelisted` y `transform`.
+  2. Crear `CreateFormationDto` con `class-validator` y `class-transformer`, según las reglas de validación de la sección 4: `name` obligatorio (recorte y 1–200; vacío tras recortar → `400`), `type` en el enum, `category` (≤ 100), `institution` (≤ 150) y `url` (absoluta http/https, ≤ 2048) opcionales, que aceptan omisión o `null`. Solo se recortan valores string; los de otro tipo se rechazan sin convertirlos a texto. Solo en los tres opcionales, un valor vacío tras recortar se convierte en `null`. U+0000 y los suplentes sueltos se rechazan con `400`, igual que una `url` con usuario o contraseña.
+  3. Activar un `ValidationPipe` global con `whitelist`, `forbidNonWhitelisted` y `transform`. En `POST /formations`, admitir solo `application/json` (`415` en otro caso) y rechazar toda clave no permitida del cuerpo original.
   4. `POST /formations`: guarda la formación y devuelve `201` con el recurso creado.
   5. `GET /formations`: devuelve `200` con todas las formaciones ordenadas por `createdAt` descendente (array vacío si no hay).
   6. Configurar CORS para el origen del frontend.
@@ -992,7 +1078,12 @@ Esta sección describe el plan de trabajo; ninguna de estas tareas se ha complet
   8. Escribir pruebas unitarias del DTO y de integración de ambos endpoints.
 - **Criterios de aceptación:**
   - `POST` con solo `name` y `type` devuelve `201` y el cuerpo incluye `id`, `createdAt`, `updatedAt` y `null` en los opcionales.
-  - `POST` sin `name`, sin `type`, con `type` inválido, con `url` no http/https, superando una longitud o con un campo no permitido devuelve `400` con el formato `ErrorResponse`, y no se crea ningún registro.
+  - `POST` con `category`, `institution` o `url` como `null`, cadena vacía o solo espacios guarda `null` en esos campos.
+  - `POST` sin `name`, con `name` vacío o solo espacios, sin `type`, con `type` inválido, con un campo de texto que no es string, con `url` no vacía que no es una URL absoluta http/https, superando una longitud o con un campo no permitido devuelve `400` con el formato `ErrorResponse`, y no se crea ningún registro.
+  - `POST` con un texto que contiene U+0000, con claves como `__proto__` o `constructor` o con un JSON mal formado devuelve `400`, y no se crea ningún registro.
+  - `POST` con un carácter suplente suelto o con una `url` que lleva usuario o contraseña devuelve `400`, y no se crea ningún registro.
+  - `POST` sin `Content-Type: application/json` devuelve `415` y no se crea ningún registro.
+  - `POST` con un cuerpo de más de 102400 bytes devuelve `413` y no se crea ningún registro.
   - `GET` devuelve las formaciones creadas, la más reciente primero.
   - La documentación OpenAPI generada muestra ambos endpoints con los esquemas de la sección 4.
   - Las pruebas de integración pasan contra una base de datos de prueba.

@@ -1,6 +1,7 @@
 // Esquema de persistencia de Nivelia (Prisma ORM 7).
 // La URL de conexión se define en `prisma7.config.ts`, no aquí.
-// Todavía no hay modelos de dominio: `Formation` se añade en NIV-5.
+// Las restricciones `CHECK` no se declaran aquí: están en el SQL de las
+// migraciones.
 
 generator client {
   provider            = "prisma-client"
@@ -14,4 +15,29 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum FormationType {
+  COURSE
+  SPECIALIZED_PROGRAM
+  DIPLOMA
+  MASTERS
+  DOCTORATE
+  SELF_STUDY_PATH
+  OTHER
+
+  @@map("formation_type")
+}
+
+model Formation {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String        @db.VarChar(200)
+  type        FormationType
+  category    String?       @db.VarChar(100)
+  institution String?       @db.VarChar(150)
+  url         String?       @db.VarChar(2048)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("formations")
 }

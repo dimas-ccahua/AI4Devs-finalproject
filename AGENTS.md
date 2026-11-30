@@ -10,15 +10,16 @@ de práctica con IA.
 
 La Entrega 1 contiene la documentación del producto. El scaffolding de
 `frontend/` y `backend/` y el entorno de base de datos (Docker Compose
-con PostgreSQL 18, Prisma 7 sin modelos, `PrismaModule` y `.env.example`)
-ya existen (ver «Comandos comprobados»). Todavía no existen modelos de
-dominio, migraciones ni código de HU-01.
+con PostgreSQL 18, Prisma 7, `PrismaModule` y `.env.example`) existen (ver
+«Comandos comprobados»). El backend de HU-01 está implementado (modelo
+`Formation`, migración `create_formations`, `POST` y `GET /formations` y
+OpenAPI en `/docs`). El frontend de HU-01 todavía no existe.
 
 OpenSpec (CLI 2.1.1) está inicializado: existe `openspec/config.yaml`
-con el schema `spec-driven`. `openspec/specs/` está vacío y
-`openspec/changes/` solo contiene `archive/`, también vacío. Todavía no
-hay ningún cambio ni especificación de HU-01. OpenSpec se usará en la
-etapa 2 (ver «Flujo de implementación»), no para preparar la base técnica.
+con el schema `spec-driven`. La spec vigente del backend de HU-01 es
+`openspec/specs/formation-registry/spec.md`. Su cambio está archivado en
+`openspec/changes/archive/2026-11-30-hu-01-backend-formations/`. OpenSpec se
+usa en la etapa 2 (ver «Flujo de implementación»), no para preparar la base técnica.
 
 Comprueba los archivos reales antes de afirmar que una herramienta,
 configuración o comando existe. No inventes comandos de build, lint
@@ -80,6 +81,14 @@ y Node 24 solo expone `vm.SourceTextModule` con ese flag.
 - `npx prisma migrate status` comprueba la conexión sin escribir. Para la
   base de prueba, pasa `DATABASE_URL` con el valor de `DATABASE_URL_TEST`:
   `.env` no sobrescribe las variables ya definidas.
+- Migraciones: `npx prisma migrate deploy` aplica las versionadas (para la
+  base de prueba, con `DATABASE_URL` como arriba) y después se ejecuta
+  `npx prisma generate`. El `CHECK` de `formations.name` está escrito a mano
+  en el SQL. No edites una migración aplicada ni aceptes un *reset* sin
+  autorización.
+- Los tipos del backend se comprueban con
+  `npx tsc --noEmit -p tsconfig.json` (incluye `test/`).
+- El backend no arranca si `FRONTEND_ORIGIN` falta, está vacía o es `*`.
 - `npm run test:e2e` usa siempre `DATABASE_URL_TEST` (`test/setup-env.ts`)
   y necesita `db-test` levantado. Rechaza, antes de ejecutar pruebas, una
   `DATABASE_URL_TEST` ausente, inválida o que apunte a la misma base
@@ -182,9 +191,17 @@ Respetar la sección 4 del README:
   `DOCTORATE`, `SELF_STUDY_PATH`, `OTHER`.
 - `category`: opcional, máximo 100 caracteres.
 - `institution`: opcional, máximo 150 caracteres.
-- `url`: opcional, URL absoluta http/https, máximo 2048 caracteres.
+- `url`: opcional, URL absoluta http/https, sin usuario ni contraseña,
+  máximo 2048 caracteres.
 - Normalizar las cadenas vacías de los campos opcionales a `null`.
-- Rechazar campos adicionales con HTTP 400.
+- Rechazar campos adicionales con HTTP 400, comprobando el cuerpo original
+  (incluidas claves como `__proto__` o `constructor`).
+- Rechazar el carácter U+0000 y los suplentes sueltos con HTTP 400.
+- `POST /formations` solo admite `application/json`: otro `Content-Type`
+  devuelve 415; un JSON mal formado, 400.
+- Un cuerpo de más de 102400 bytes devuelve 413.
+- La base de datos impide con un `CHECK` un `name` vacío o solo con
+  espacios. No hay índice sobre `created_at` por ahora.
 - El servidor asigna `id`, `createdAt` y `updatedAt`.
 - `POST /formations`: devolver HTTP 201 y el recurso creado.
 - `GET /formations`: devolver HTTP 200 y un array ordenado por
@@ -249,3 +266,17 @@ su resultado y cualquier comprobación pendiente.
 - No crear commits, hacer push ni abrir PRs salvo que el usuario lo pida
   o invoque explícitamente un workflow que lo autorice.
 - La entrega del curso se realiza mediante rama y Typeform.
+
+## Reglas de proceso
+
+El commit, el push y el PR requieren autorización explícita del usuario
+(ver «Git»). Las reglas de cierre siguientes se aplican solo cuando la dé.
+
+- Antes de tocar código: comprobar que estás en la rama
+  feature/entrega-2-dg. Nunca commitear directamente en main.
+- Al cerrar la tarea: usar la skill /commit, luego gh pr create
+  con una descripción completa de los cambios en el cuerpo del PR.
+- Después de abrir el PR: usar el subagente adversarial-reviewer
+  sobre él, antes de darlo por terminado.
+- No repitas ese resumen en el chat: la sesión se va a perder,
+  el PR no. Responde solo con la URL del PR.

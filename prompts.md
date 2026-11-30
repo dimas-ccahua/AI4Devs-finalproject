@@ -785,84 +785,12 @@ Solo lectura; devuelve hallazgos relevantes. No modifiques archivos
 ni estados.
 ```
 
-**Resultado y revisión humana:** el revisor confirmó que un JSON muy
-anidado respondía 500 en lugar de 400, señaló una sospecha sobre
-`VARCHAR`, huecos de pruebas y documentación obsoleta.
-
-**Continuación — Correcciones tras la revisión**
-
-```text
-Corrige el 500 rechazando los valores no permitidos antes de la
-transformación, sin recorrer recursivamente el contenido.
-Conserva null en los opcionales y añade pruebas de regresión
-contra el endpoint real con cuerpos y campos muy anidados.
-
-Comprueba la sospecha de VARCHAR en db-test y corrige la comparación
-de OpenAPI para contrastarla con README §4. Actualiza la documentación
-obsoleta y el comentario de Jira con los resultados reales.
-
-Mi orden de ejecutar apply-change fue la aprobación de la especificación.
-No inventes el modelo histórico pendiente en prompts.md.
-
-Ejecuta las comprobaciones afectadas y la suite e2e.
-Mantén NIV-5 en revisión, sin commits.
-```
-
-**Resultado y revisión humana:** el usuario confirmó que su orden de
-ejecutar `/openspec-apply-change` fue la aprobación de la
-especificación. Claude corrigió el 500 en el *guard*, añadió pruebas de
-regresión, hizo que la prueba de OpenAPI lea README §4 y confirmó que la
-base trunca los espacios sobrantes de `VARCHAR`; esa discrepancia con la
-spec queda pendiente de decisión. El modelo del registro histórico sigue
-sin completar.
-
-**Continuación — Decisión sobre `VARCHAR`**
-
-```text
-Elijo A. Ajusta la especificación y la documentación para describir
-con precisión el comportamiento de VARCHAR: el exceso compuesto
-solo por espacios finales puede truncarse en escrituras SQL directas.
-La API mantiene la validación acordada.
-
-Mantén NIV-5 en revisión, sin commits.
-```
-
-**Resultado y revisión humana:** Claude ajustó la especificación, el
-diseño y README §3.2, sin cambiar código ni migraciones.
-
-**Continuación — Cierre de la tarea 5.3**
-
-```text
-Actualiza el comentario de NIV-5 con la decisión A ya resuelta.
-En el modelo histórico pendiente, registra «no confirmado».
-Comprueba si con ello se completa la tarea 5.3.
-
-Mantén NIV-5 en revisión, sin commits.
-```
-
-**Resultado y revisión humana:** por decisión del usuario, el modelo de
-«Aprobación final del plan técnico» consta como «no confirmado». Claude
-comprobó los requisitos de la tarea 5.3 y actualizó el comentario de
-NIV-5.
-
-
-
-**Continuación — Revisión adversarial de la implementación**
-
-```text
-Usa adversarial-reviewer para revisar la implementación de NIV-5
-contra la especificación y sus criterios de aceptación.
-Solo lectura; devuelve hallazgos relevantes.
-No modifiques archivos ni estados.
-```
-
 **Resultado y revisión humana:** la revisión adversarial detectó un
-error confirmado: entradas JSON muy anidadas provocan un 500 en lugar
-de 400 durante la transformación. También señaló huecos de pruebas,
-documentación desactualizada y una sospecha sobre VARCHAR pendiente
-de comprobar. No modificó archivos ni estados. NIV-5 permanece
-«En revisión»; la corrección y su verificación quedan pendientes.
-
+error confirmado: un JSON muy anidado respondía 500 en lugar de 400
+durante la transformación. También señaló huecos de pruebas,
+documentación desactualizada y una sospecha sobre `VARCHAR` pendiente
+de comprobar. No modificó archivos ni estados. NIV-5 permanecía
+«En revisión»; la corrección y su verificación quedaban pendientes.
 
 **Continuación — Correcciones tras la revisión adversarial**
 
@@ -883,21 +811,23 @@ Ejecuta las comprobaciones afectadas y la suite e2e.
 Mantén NIV-5 en revisión, sin commits.
 ```
 
-**Resultado y revisión humana:** Claude corrigió el 500 causado por
-entradas muy anidadas; los 12 casos de regresión ahora responden 400.
-La prueba de OpenAPI contrasta el documento generado con README §4.
-Informó que pasaron instalación reproducible, build, lint, formato,
-tipos, 122 pruebas unitarias y 208 e2e. Los 21 avisos de dependencias
-permanecen pendientes.
+**Resultado y revisión humana:** el usuario confirmó que su orden de
+ejecutar `/openspec-apply-change` fue la aprobación de la
+especificación. Claude corrigió en el *guard* el 500 causado por
+entradas muy anidadas y añadió pruebas de regresión; los 12 casos que
+fallaban pasaron a responder 400. Hizo que la prueba de OpenAPI
+contraste el documento generado con README §4. Informó que pasaron la
+instalación reproducible, build, lint, formato, tipos, 122 pruebas
+unitarias y 208 e2e. Los 21 avisos de dependencias permanecían
+pendientes.
 
-Confirmó que PostgreSQL puede truncar el exceso de espacios finales
-en escrituras directas sobre VARCHAR, sin afectar a la validación de
-la API. Quedó pendiente decidir cómo reflejarlo en la especificación
-y completar el modelo histórico en prompts.md. NIV-5 sigue
+Confirmó que PostgreSQL trunca el exceso de espacios finales en
+escrituras directas sobre `VARCHAR`, sin afectar a la validación de la
+API. Quedaron pendientes decidir cómo reflejarlo en la especificación y
+completar el modelo histórico en `prompts.md`. NIV-5 seguía
 «En revisión», sin commits.
 
-
-**Continuación — Decisión sobre el comportamiento de VARCHAR**
+**Continuación — Decisión sobre el comportamiento de `VARCHAR`**
 
 ```text
 Elijo A. Ajusta la especificación y la documentación para describir
@@ -909,20 +839,29 @@ Mantén NIV-5 en revisión, sin commits.
 ```
 
 **Resultado y revisión humana:** elegí documentar el comportamiento
-de VARCHAR sin cambiar código ni migraciones. Claude actualizó la
-especificación, el diseño y el README, manteniendo la validación de
-la API. Informó que pasaron la validación estricta de OpenSpec,
+de `VARCHAR` sin cambiar código ni migraciones. Claude actualizó la
+especificación, el diseño y README §3.2, manteniendo la validación de
+la API. Informó que pasaron la validación estricta de OpenSpec, el
 formato y 48 pruebas e2e de integridad y OpenAPI; no repitió la suite
 completa. Quedaron pendientes actualizar el comentario de Jira y
-completar el modelo histórico. NIV-5 sigue «En revisión», sin commits.
+completar el modelo histórico. NIV-5 seguía «En revisión», sin commits.
 
-Solicité actualizar el comentario de NIV-5 con la decisión resuelta,
-registrar el modelo histórico como «no confirmado» y comprobar el
-cierre de la tarea 5.3. Claude actualizó Jira con la decisión resuelta, registró el modelo
-histórico como «no confirmado» y completó la tarea 5.3. Informó
-25 de 25 tareas completadas, validación estricta correcta y
-122 pruebas unitarias y 208 e2e aprobadas. NIV-5 permanece
-«En revisión», sin commits.
+**Continuación — Cierre de la tarea 5.3**
+
+```text
+Actualiza el comentario de NIV-5 con la decisión A ya resuelta.
+En el modelo histórico pendiente, registra «no confirmado».
+Comprueba si con ello se completa la tarea 5.3.
+
+Mantén NIV-5 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** por decisión del usuario, el modelo de
+«Aprobación final del plan técnico» consta como «no confirmado». Claude
+comprobó los requisitos de la tarea 5.3, la completó (25 de 25 tareas)
+y actualizó el comentario de NIV-5 en Jira con la decisión resuelta.
+Informó validación estricta correcta y 122 pruebas unitarias y 208 e2e
+aprobadas. NIV-5 permanecía «En revisión», sin commits.
 
 **Revisión manual:** comprobé la creación con HTTP 201, el listado
 con HTTP 200 y la persistencia de la formación con el mismo id tras

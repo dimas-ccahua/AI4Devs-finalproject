@@ -7,10 +7,13 @@ test.describe('Layout del dashboard', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
 
-    await expect(page.getByText('Nivelia')).toBeVisible()
-    const homeLink = page.getByRole('link', { name: 'Inicio' })
-    await expect(homeLink).toBeVisible()
-    await expect(homeLink).toHaveAttribute('data-slot', 'button')
+    await expect(page.getByRole('link', { name: 'Nivelia' })).toBeVisible()
+    const listLink = page.getByRole('link', {
+      name: 'Mis formaciones',
+      exact: true,
+    })
+    await expect(listLink).toBeVisible()
+    await expect(listLink).toHaveAttribute('data-slot', 'button')
   })
 
   // Comprueba que Tailwind genera y aplica sus utilidades responsive

@@ -25,7 +25,7 @@ Nivelia
 
 Nivelia es una aplicación web para personas que estudian en distintas plataformas o instituciones. Les permite registrar sus formaciones en un solo lugar, organizar el temario en bloques y lecciones, retomar el estudio desde la próxima lección pendiente y recibir sugerencias de proyectos de práctica, generadas con IA, basadas en las lecciones que han marcado como completadas.
 
-**Convención de este documento.** Este README documenta el producto desde la Entrega 1 y se actualiza durante la implementación. A 2026-11-30 está implementado y probado el backend de HU-01; el frontend y el despliegue están pendientes. Cada decisión se marca así:
+**Convención de este documento.** Este README documenta el producto desde la Entrega 1 y se actualiza durante la implementación. A 2026-12-03 están implementados y probados el backend y el frontend de HU-01, y el usuario comprobó manualmente el flujo con los servidores de desarrollo; falta el despliegue. Cada decisión se marca así:
 
 - **[Acordado]**: decisión tomada que guía la implementación.
 - **[Propuesta]**: recomendación de este borrador, pendiente de validación.
@@ -125,7 +125,7 @@ Enfoque propuesto:
 
 ### **1.3. Diseño y experiencia de usuario:**
 
-Aún no hay capturas ni videotutorial porque no existe interfaz implementada. [POR COMPLETAR: capturas o vídeo cuando exista la interfaz]
+La interfaz de HU-01 («Mis formaciones» y «Añadir formación») está implementada. [POR COMPLETAR: capturas o vídeo del flujo]
 
 **Recorrido previsto [Acordado]:**
 
@@ -151,7 +151,7 @@ flowchart LR
 
 ### **1.4. Instrucciones de instalación:**
 
-Estado: están creados el scaffolding, el entorno de base de datos y el backend de HU-01 (modelo `Formation`, su migración, `POST /formations` y `GET /formations`). El frontend de HU-01 está pendiente; el flujo completo y los datos de prueba se documentarán al cerrar HU-01.
+Estado: están creados el scaffolding, el entorno de base de datos y HU-01: el backend (modelo `Formation`, su migración, `POST /formations` y `GET /formations`) y el frontend («Mis formaciones» en `/` y «Añadir formación» en `/formations/new`). Los datos de prueba se documentarán al cerrar HU-01. El usuario comprobó el flujo manualmente el 2026-12-03 (sin detalle por punto).
 
 **Requisitos**
 
@@ -174,7 +174,7 @@ cd ../backend && npm ci           # su postinstall ejecuta `prisma generate`
 | Frontend | `cd frontend && npm run dev` | `http://localhost:5173` (falla si el puerto está ocupado) |
 | Backend | `cd backend && npm run start:dev` | `http://localhost:3001` (configurable con `PORT`) |
 
-El frontend documenta `VITE_API_URL` en `frontend/.env.example`; todavía no consume la API.
+El frontend lee `VITE_API_URL` (URL de la API; obligatoria, sin valor por defecto: sin ella no envía peticiones y muestra un error) y `VITE_API_TIMEOUT_MS` (tiempo máximo de espera, 15000 ms por defecto) de `frontend/.env`, copiado de `frontend/.env.example` (paso 1 de la base de datos, más abajo). Vite lee `.env` al arrancar; `FRONTEND_ORIGIN` del backend debe coincidir con el origen del frontend (`http://localhost:5173`).
 
 **Comprobaciones disponibles en cada aplicación**
 
@@ -184,7 +184,9 @@ El frontend documenta `VITE_API_URL` en `frontend/.env.example`; todavía no con
 | `npm run lint` | ESLint sin modificar archivos (`npm run lint:fix` para corregir) | Igual, con reglas que usan la información de tipos |
 | `npm run format:check` | Prettier sin modificar archivos (`npm run format` para aplicar) | Igual |
 | `npm test` | Vitest | Jest (pruebas unitarias en `src/`) |
-| `npm run test:e2e` | Playwright; arranca siempre su propio servidor de desarrollo y falla si el puerto 5173 está ocupado | Jest + Supertest (`test/`) |
+| `npm run test:e2e` | Playwright; arranca siempre sus propios servidores (backend de pruebas en 3002 y Vite en 5174) y falla si un puerto está ocupado; ver abajo | Jest + Supertest (`test/`) |
+
+**Pruebas e2e del frontend.** Playwright no usa los puertos de desarrollo (3001 y 5173), así que puede ejecutarse con los servidores de desarrollo abiertos. Arranca un backend de pruebas en `3002`, compilado en `backend/node_modules/.cache/nivelia-e2e` (sin tocar `backend/dist`), con `DATABASE_URL_TEST`: la base de desarrollo no se usa y `backend/test/setup-env.ts` rechaza que ambas coincidan. Requiere `db-test` levantado y con las migraciones aplicadas (paso 3 de la base de datos); sin la tabla, `GET /formations` falla y Playwright no da el servidor por disponible. Las pruebas crean formaciones con nombres únicos y no las borran; las pruebas e2e del backend vacían la tabla de pruebas, por lo que no deben ejecutarse a la vez.
 
 Jest se ejecuta con `node --experimental-vm-modules` (ya incluido en los scripts): los paquetes de NestJS 12 son solo ESM y Jest necesita las API experimentales de módulos de `vm` de Node para cargarlos desde las pruebas en CommonJS. La aplicación compilada no necesita el flag. La advertencia `ExperimentalWarning: VM Modules` es esperable.
 
@@ -202,6 +204,7 @@ Jest se ejecuta con `node --experimental-vm-modules` (ya incluido en los scripts
    ```bash
    cp .env.example .env                  # credenciales de los contenedores
    cp backend/.env.example backend/.env  # PORT, FRONTEND_ORIGIN, DATABASE_URL, DATABASE_URL_TEST
+   cp frontend/.env.example frontend/.env  # VITE_API_URL, VITE_API_TIMEOUT_MS
    ```
 
 2. Levanta PostgreSQL y espera a que ambos servicios estén sanos (`pg_isready`):
@@ -319,12 +322,15 @@ AI4Devs-finalproject/
 │   ├── src/
 │   │   ├── app/
 │   │   │   ├── router.tsx            # Rutas del frontend
+│   │   │   ├── page-heading.tsx      # Encabezado de vista (recibe el foco al navegar)
+│   │   │   ├── pages/                # Ruta desconocida y fallo de una vista
 │   │   │   └── layouts/
 │   │   │       └── dashboard-layout.tsx  # Header, sidebar y vista activa
 │   │   ├── components/ui/            # Componentes compartidos de shadcn/ui
 │   │   ├── features/
-│   │   │   └── formations/           # Formulario, listado y detalle
-│   │   ├── lib/                      # Cliente HTTP y utilidades compartidas
+│   │   │   └── formations/           # Listado, formulario, validación y errores (HU-01)
+│   │   ├── lib/
+│   │   │   └── api/                  # Cliente HTTP, tipos del contrato y ApiError
 │   │   └── main.tsx                  # Arranque de React
 │   └── tests/e2e/                    # Pruebas del flujo desde el navegador
 ├── backend/                          # API NestJS: monolito modular
@@ -373,9 +379,10 @@ ejecutará en local.
   El frontend y el backend usan sus servidores de desarrollo (ver §1.4).
 - **Configuración**: `.env.example` (raíz) documenta las credenciales de
   los contenedores y `backend/.env.example` las variables del backend:
-  `PORT`, `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`. Los
-  valores de ejemplo no contienen secretos y los `.env` reales no se
-  versionan. La clave del servicio de IA se configurará en el backend
+  `PORT`, `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`, y
+  `frontend/.env.example` las del frontend: `VITE_API_URL` y
+  `VITE_API_TIMEOUT_MS`. Los valores de ejemplo no contienen secretos y
+  los `.env` reales no se versionan. La clave del servicio de IA se configurará en el backend
   cuando se implemente HU-04.
 - **Despliegue**: el hosting del frontend, el backend y PostgreSQL
   se definirá cuando se planifique el primer despliegue.
@@ -405,8 +412,9 @@ uso de IA y autenticación) aún no está implementado.
   repositorio.
 - **CORS**: la API permite solicitudes del navegador desde el origen
   del frontend configurado y no arranca sin un origen concreto. CORS no sustituye al control de acceso.
-- **Enlaces externos**: si un enlace a una formación se abre en una
-  pestaña nueva, se usará `rel="noopener noreferrer"`.
+- **Enlaces externos**: el enlace a una formación se abre en una
+  pestaña nueva con `target="_blank"` y `rel="noopener noreferrer"`, y
+  solo se muestra si la URL es `http` o `https`.
 - **Uso de IA (HU-04)**: se limitarán las peticiones al endpoint de
   sugerencias para controlar el abuso y los costos. Solo se enviarán al
   proveedor los títulos y las descripciones de las lecciones que sean
@@ -545,11 +553,13 @@ Revisar estos riesgos:
 
 Plan de pruebas del MVP.
 
-**Ejecutado a 2026-11-30 (backend de HU-01):** `npm test`, 122 de 122
-(DTO y validadores); `npm run test:e2e`, 208 de 208 contra la base de
-prueba (restricciones de la base, creación, listado, rechazos, valores
-muy anidados, errores, CORS y comparación de OpenAPI con la sección 4). Las pruebas del avance, del frontend y de extremo a
-extremo de esta sección aún no se han implementado.
+**Ejecutado a 2026-12-02 (HU-01):**
+
+- Backend: `npm test`, 122 de 122 (DTO y validadores); `npm run test:e2e`, 208 de 208 contra la base de prueba (restricciones de la base, creación, listado, rechazos, valores muy anidados, errores, CORS y comparación de OpenAPI con la sección 4).
+- Frontend: `npm run build`, `npm run lint` y `npm run format:check` sin errores; `npm test` (Vitest), 220 de 220 en 7 archivos (cliente HTTP, validación, asignación de errores, listado, formulario, rutas y layout); `npm run test:e2e` (Playwright con Chromium), 13 de 13 contra el backend real y la base de prueba.
+- Sin comprobar: lectores de pantalla y otros navegadores. La comprobación manual del flujo la hizo el usuario el 2026-12-03 y la declaró correcta, sin detalle por punto: confirmó los cinco puntos, incluido el estado de error con el backend detenido, y no comprobó manualmente el estado vacío. Las pruebas del avance de esta sección aún no se han implementado.
+
+La validación de URL del cliente usa el analizador del navegador, que en algunos hosts raros difiere del de la API: el cliente deja decidir a la API en esos casos y muestra su rechazo junto al campo (la prueba se hizo solo con Chromium).
 
 - **Unitarias**:
   - **Backend (Jest)**: comprobar el cálculo del avance y de la próxima

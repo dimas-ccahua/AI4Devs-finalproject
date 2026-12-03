@@ -334,7 +334,162 @@ registró mi aprobación y movió NIV-3 a «Finalizada». Los avisos de
 dependencias permanecen documentados como riesgos pendientes.
 NIV-4 quedó desbloqueado. No se crearon commits.
 
-**Prompt 2:**
+**Prompt 2 — Especificación del frontend de HU-01 con OpenSpec**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** [modelo utilizado].
+- **Contexto:** NIV-5 está finalizada. Se prepara la especificación
+  de NIV-6 para el formulario y listado, usando el contrato vigente
+  y generando los cuatro artefactos para revisarlos antes de implementar.
+
+```text
+/openspec-propose hu-01-frontend-formations
+```
+
+**Resultado y revisión humana:** Claude generó los cuatro artefactos
+del cambio hu-01-frontend-formations. Informó de 11 requisitos,
+31 escenarios y 14 tareas, y de una validación estricta correcta.
+No implementó código. Quedaron pendientes mi revisión de los
+artefactos y la aprobación de las decisiones de diseño.
+
+**Continuación — Revisión adversarial de la especificación**
+
+```text
+Usa adversarial-reviewer para contrastar los cuatro artefactos de
+hu-01-frontend-formations con NIV-6, README, AGENTS.md y la spec
+vigente del backend. Solo lectura: lista errores y decisiones
+pendientes. No implementes ni modifiques archivos o estados.
+```
+
+**Resultado y revisión humana:** la revisión adversarial detectó
+inconsistencias y huecos en la especificación sobre URL, tiempos
+de espera, navegación durante el envío, accesibilidad, configuración
+y aislamiento de Playwright, y cobertura de pruebas. Algunas
+observaciones se comprobaron con scripts y otras quedaron como
+riesgos de diseño. No se modificaron archivos ni estados.
+Los ajustes y mi aprobación quedaron pendientes antes de implementar.
+
+
+**Continuación — Ajustes tras la revisión adversarial**
+
+```text
+Ajusta solo los artefactos con las recomendaciones de la revisión.
+
+- Tiempo límite configurable de 15 segundos. Ante un alta incierta,
+  conserva los campos, avisa y no reenvíes automáticamente.
+- Evita cambios o redirecciones tardías al salir del formulario.
+  Consulta de nuevo el listado al entrar.
+- Conserva las validaciones locales acordadas y muestra los errores
+  de URL de la API junto al campo.
+- Completa accesibilidad, configuración, aislamiento de Playwright
+  y trazabilidad de pruebas. Corrige las afirmaciones no demostradas.
+
+Valida y resume los ajustes. No implementes ni cambies Jira.
+```
+
+**Resultado y revisión humana:** Claude ajustó los cuatro artefactos
+y reportó una validación estricta correcta, con 17 requisitos,
+52 escenarios y 16 tareas pendientes. Incorporó tiempos límite,
+manejo del resultado incierto, navegación, accesibilidad y aislamiento
+de Playwright. No implementó código ni cambió Jira. Quedaron por
+confirmar los puertos de pruebas, el tratamiento de errores 5xx
+y una diferencia entre la validación de URL del navegador y la API.
+
+
+**Decisiones posteriores — URL y datos del listado**
+
+```text
+Apruebo el ajuste de URL propuesto. Documenta la excepción al rechazo
+sin petición en la spec y en NIV-6, conservando las validaciones
+indicadas y las pruebas de regresión.
+
+Para el listado, define una comprobación mínima de la estructura
+recibida. Ante datos incompatibles, muestra un error controlado;
+no los presentes como un listado vacío.
+
+Ajusta los artefactos y valida. No implementes ni amplíes la
+investigación de URL. Resume solo los cambios y pendientes.
+```
+
+**Resultado y revisión humana:** Claude documentó la excepción de
+validación de URL y la registró en NIV-6. Definió la comprobación de
+la estructura de los datos usados por el listado y un error controlado
+ante respuestas incompatibles. Añadió escenarios y tareas de regresión.
+Informó que la validación estricta pasó. No implementó código.
+Quedaron pendientes las comprobaciones de ejecución y mi aprobación
+de la especificación completa.
+
+**Continuación — Implementación del frontend de HU-01**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonnet 5.5.
+- **Excepción de proceso:** AGENTS.md pide generar un artefacto de
+  OpenSpec cada vez. Autoricé expresamente generar los cuatro juntos y
+  revisarlos antes de implementar. Mi orden de aplicar el cambio fue la
+  aprobación de la especificación.
+
+```text
+/openspec-apply-change hu-01-frontend-formations
+```
+
+**Resultado y revisión humana:** Claude implementó las tareas 1.1 a 6.1
+y 6.3. Resultados registrados el 2026-12-02: `npm run build`,
+`npm run lint` y `npm run format:check` sin errores; Vitest 220 de 220;
+Playwright 13 de 13 contra el backend de pruebas (3002) y Vite (5174), sin
+usar mis servidores de desarrollo; backend con 122 de 122 pruebas
+unitarias y 208 de 208 e2e. Durante la ejecución dos pruebas de resultado
+incierto fallaban de forma intermitente al comprobar el foco antes de que
+se aplicara; se corrigió esperando el foco y la suite pasó seis ejecuciones
+seguidas. Pendientes: la comprobación manual (tarea 6.2), el contraste final
+con la especificación (6.4), mi revisión de NIV-6 y la autorización de
+commit, push y PR. No se crearon commits ni se cambió el estado de Jira.
+
+**Revisión manual:** comprobé la creación con nombre y tipo, su
+aparición en el listado y persistencia tras recargar, los errores
+por nombre vacío y URL inválida, la navegación con teclado y el
+estado de error con el backend detenido. Los cinco puntos
+funcionaron como esperaba.
+
+**Continuación — Revisión manual y contraste final**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonnet 5.5.
+- **Excepción de proceso:** Revision con adversarial-reviewer para encontrar fallos...
+
+```text
+Corrige el registro de mi revisión: confirmé los cinco puntos,
+incluido el estado de error con el backend detenido. No comprobé
+manualmente el estado vacío.
+
+Conserva las cuatro observaciones como mejoras pendientes.
+Comprueba los criterios de NIV-6 y, si se cumplen, registra los
+resultados y muévelo a «En revisión». No lo finalices ni crees commits.
+```
+
+**Resultado y revisión humana:** el revisor no encontró bloqueos
+de código. Ejecutó 220 pruebas de frontend, lint y formato, sin errores;
+no repitió Playwright, build ni las pruebas del backend. Las 16 tareas
+quedaron completadas y se señalaron cuatro mejoras no bloqueantes.
+Solicité precisar el registro de mi revisión manual y pasar NIV-6
+a «En revisión» si cumple sus criterios.
+
+
+**Continuación — Aprobación de cierre de NIV-6**
+
+```text
+Apruebo NIV-6 y acepto dejar las cuatro mejoras como pendientes.
+Registra mi aprobación y muévelo a «Finalizada».
+No comiences NIV-7 ni crees commits todavía.
+```
+
+**Resultado y revisión humana:** Claude registró mi aprobación y
+movió NIV-6 a «Finalizada», dejando las cuatro mejoras pendientes.
+Actualizó tasks.md e informó que la validación estricta pasó.
+No inició NIV-7 ni creó commits.
+
+El cambio hu-01-frontend-formations se archivó y su spec se sincronizó.
+Claude informó que la validación estricta de ambas specs pasó.
+El recuento correcto es 17 requisitos y 56 escenarios.
 
 **Prompt 3:**
 

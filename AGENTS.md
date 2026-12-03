@@ -13,7 +13,10 @@ La Entrega 1 contiene la documentación del producto. El scaffolding de
 con PostgreSQL 18, Prisma 7, `PrismaModule` y `.env.example`) existen (ver
 «Comandos comprobados»). El backend de HU-01 está implementado (modelo
 `Formation`, migración `create_formations`, `POST` y `GET /formations` y
-OpenAPI en `/docs`). El frontend de HU-01 todavía no existe.
+OpenAPI en `/docs`). El frontend de HU-01 está implementado («Mis formaciones» y
+«Añadir formación»). Su spec vigente es
+`openspec/specs/formation-registry-ui/spec.md` y su cambio está archivado en
+`openspec/changes/archive/2026-12-03-hu-01-frontend-formations/`.
 
 OpenSpec (CLI 2.1.1) está inicializado: existe `openspec/config.yaml`
 con el schema `spec-driven`. La spec vigente del backend de HU-01 es
@@ -45,8 +48,11 @@ ni `--legacy-peer-deps` para ocultar conflictos de dependencias.
 
 `nvm use` en la raíz activa la versión de `.nvmrc` (comprobado con nvm 0.40.3).
 Antes de la primera ejecución de Playwright: `npx playwright install chromium`
-en `frontend/`. Playwright arranca siempre su propio servidor
-(`reuseExistingServer: false`) y falla si el 5173 está ocupado. El puerto
+en `frontend/`. Playwright arranca siempre sus propios servidores
+(`reuseExistingServer: false`): un backend de pruebas en el 3002 (base
+`DATABASE_URL_TEST`, compilado en `backend/node_modules/.cache/`) y Vite
+en el 5174. Falla si alguno de esos puertos está ocupado y necesita
+`db-test` levantado y migrado; no usa los puertos de desarrollo. El puerto
 3000 puede estar ocupado por otros proyectos locales; no detengas ni
 modifiques sus contenedores.
 
@@ -68,6 +74,9 @@ y Node 24 solo expone `vm.SourceTextModule` con ese flag.
   con credenciales en el `.env` raíz (`.env.example`). Para parar usa
   `docker compose down`; no uses `-v` ni borres volúmenes, que eliminan
   los datos.
+- Variables del frontend (`frontend/.env.example`, se copia a
+  `frontend/.env`): `VITE_API_URL`, obligatoria y sin valor por defecto, y
+  `VITE_API_TIMEOUT_MS` (15000 por defecto).
 - Variables del backend (`backend/.env.example`): `PORT`,
   `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`. No introduzcas
   otros nombres para lo mismo.

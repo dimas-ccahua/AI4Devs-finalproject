@@ -742,7 +742,83 @@ lockfiles, Docker Compose ni Jira, y no creó commits.
 
 ### **2.6. Tests**
 
-**Prompt 1:**
+**Prompt 1 — Verificación final y preparación de evidencia de HU-01**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonnet 5.5.
+- **Contexto:** NIV-5 y NIV-6 están finalizadas. Se verifica HU-01
+  contra las specs vigentes y se prepara la documentación de entrega,
+  sin añadir funcionalidades ni crear otro cambio OpenSpec.
+
+```text
+Apruebo el plan de NIV-7 sin crear otro cambio OpenSpec.
+Usa las specs vigentes como referencia.
+
+Muévelo a «En curso», ejecuta las comprobaciones existentes y registra
+comandos, fecha, resultados y diferencias. Verifica las instrucciones
+de instalación en un entorno aislado, sin alterar mis .env ni datos.
+
+Prepara las instrucciones de demo y el guion del vídeo de 2–3 minutos.
+Revisa prompts.md para detectar duplicados y modelos pendientes,
+sin inventar información.
+
+La comprobación manual ya realizada debe conservar su fecha.
+Si necesitas otra, indícame los pasos. No presentes el vídeo como
+grabado ni el despliegue como realizado.
+
+No añadas funcionalidades, crees commits ni hagas push o PR.
+Al terminar, pasa NIV-7 a «En revisión» si cumple sus criterios.
+```
+
+**Resultado y revisión humana:** Claude movió NIV-7 a «En curso»,
+ejecutó las comprobaciones existentes (frontend: build, lint,
+format:check, Vitest 220 de 220 y Playwright 13 de 13; backend: lint,
+format:check, Jest 122 de 122 y e2e 208 de 208) y verificó las
+instrucciones de instalación con un clon de `HEAD` y dos PostgreSQL
+desechables en otros puertos, sin tocar mis `.env` ni mis datos. Añadió
+al README la demo local, el guion del vídeo (sin grabar) y los
+resultados con sus diferencias. No añadió funcionalidades, no hizo
+commits ni push, y el despliegue sigue sin realizarse. Mi comprobación
+manual conserva la fecha 2026-12-03.
+
+
+**Continuación — Comprobaciones pendientes de cierre**
+
+- **Herramienta:** Claude Code.
+- **Modelo:** Sonnet 5.5.
+- **Contexto:** continuación de cierre.
+
+```text
+Completa las comprobaciones pendientes de NIV-7:
+
+- Prueba el Compose real en aislamiento, con otro nombre de proyecto
+  y puertos distintos mediante un override temporal. No alteres mis
+  servicios ni datos. Comprueba el arranque y limpia solo lo temporal.
+- Contrasta la implementación con ambas specs vigentes y registra
+  cualquier diferencia.
+- Distingue que la instalación del navegador de Playwright no se
+  verificó desde cero porque había caché.
+
+Corrige «Sonet» y el encabezado vacío duplicado de prompts.md.
+No inventes modelos pendientes ni cambies los prompts históricos.
+Mantén NIV-7 en revisión, sin commits.
+```
+
+**Resultado y revisión humana:** Claude levantó el `docker-compose.yml`
+real con otro nombre de proyecto (`nivelia-verify`) y los puertos 5460 y
+5461 mediante un override temporal, comprobó el arranque, las
+migraciones y el e2e del backend, y limpió solo lo temporal. Contrastó las dos specs vigentes con los títulos de las pruebas, sin releer todos sus cuerpos. Informó que no encontró diferencias
+y dejó documentada esa limitación, además de la instalación de
+Chromium no comprobada desde cero.
+
+**Aprobación de cierre:** revisé la documentación y aprobé NIV-7
+con las limitaciones registradas. Solicité moverlo a «Finalizada»,
+sin crear commits, hacer push ni abrir PR.
+
+
+**Resultado del cierre:** Claude registró mi aprobación y movió
+NIV-7 a «Finalizada», conservando las limitaciones documentadas.
+No creó commits, no hizo push ni abrió PR.
 
 **Prompt 2:**
 
@@ -765,7 +841,7 @@ lockfiles, Docker Compose ni Jira, y no creó commits.
 **Prompt 1 — Aclaración del contrato del backend de HU-01**
 
 - **Herramienta:** Claude Code.
-- **Modelo:** Sonet 5.5.
+- **Modelo:** Sonnet 5.5.
 - **Contexto:** antes de iniciar OpenSpec para NIV-5, se detectaron
   ambigüedades en los límites, los campos vacíos y null, y su
   representación en OpenAPI.
@@ -806,7 +882,7 @@ y pruebas. No generó código, migraciones ni artefactos de OpenSpec.
 **Prompt 2 — Ajustes de la especificación tras la revisión adversarial**
 
 - **Herramienta:** Claude Code.
-- **Modelo:** Sonet 5.5.
+- **Modelo:** Sonnet 5.5.
 - **Contexto:** la revisión adversarial de los cuatro artefactos de
   OpenSpec de NIV-5 detectó inconsistencias y decisiones pendientes.
   Se solicitaron ajustes en la especificación y la documentación antes
@@ -1313,7 +1389,6 @@ que sí sean posibles e informa del bloqueo sin inventar resultados.
 
 **Resultado y revisión humana:** pendiente de ejecución y revisión.
 
-**Prompt 2:**
 **Prompt 2 — Ajuste del orden de trabajo de HU-01**
 
 - **Herramienta:** Claude Code.

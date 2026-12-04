@@ -151,7 +151,7 @@ flowchart LR
 
 ### **1.4. Instrucciones de instalación:**
 
-Estado: están creados el scaffolding, el entorno de base de datos y HU-01: el backend (modelo `Formation`, su migración, `POST /formations` y `GET /formations`) y el frontend («Mis formaciones» en `/` y «Añadir formación» en `/formations/new`). Los datos de prueba se documentarán al cerrar HU-01. El usuario comprobó el flujo manualmente el 2026-12-03 (sin detalle por punto).
+Estado: están creados el scaffolding, el entorno de base de datos y HU-01: el backend (modelo `Formation`, su migración, `POST /formations` y `GET /formations`) y el frontend («Mis formaciones» en `/` y «Añadir formación» en `/formations/new`). No hay datos de ejemplo; la demo local está descrita más abajo. El usuario comprobó el flujo manualmente el 2026-12-03 (sin detalle por punto).
 
 **Requisitos**
 
@@ -240,6 +240,38 @@ curl -X POST http://localhost:3001/formations \
   -d '{"name":"AI4Devs","type":"SPECIALIZED_PROGRAM"}'
 curl http://localhost:3001/formations
 ```
+
+**Demo local del flujo de HU-01**
+
+Orden de preparación (una sola vez, con los pasos 1 a 3 de «Base de datos local» hechos). Los comandos de abajo son los de este README; no se ha grabado ningún vídeo.
+
+1. Levanta PostgreSQL: `docker compose up -d --wait` (raíz).
+2. Arranca el backend: `cd backend && npm run start:dev` (`http://localhost:3001`).
+3. Arranca el frontend: `cd frontend && npm run dev` (`http://localhost:5173`). Si ya estaba abierto antes de crear `frontend/.env`, reinícialo: Vite lee `.env` al arrancar.
+4. Abre `http://localhost:5173`: es «Mis formaciones».
+
+Recorrido (el estado vacío solo se ve con la base de desarrollo vacía; no la borres para la demo: está cubierto por las pruebas):
+
+1. En «Mis formaciones», pulsa «Añadir formación».
+2. Pulsa «Guardar» con el formulario vacío: aparecen los errores junto a «Nombre» y «Tipo de formación» y no se envía nada.
+3. Escribe un nombre, elige un tipo del selector (siete opciones en español) y escribe una URL no válida, por ejemplo `example.com`: el error de URL aparece junto al campo.
+4. Corrige la URL a `https://example.com` y guarda. Vuelves a «Mis formaciones» y la formación aparece arriba, con «Sin temario» y su enlace (se abre en una pestaña nueva).
+5. Recarga la página (F5): la formación sigue en el listado, porque viene de la API y de PostgreSQL.
+6. Opcional: `curl http://localhost:3001/formations` muestra el mismo registro, y `http://localhost:3001/docs` la documentación OpenAPI.
+
+**Guion del vídeo de 2–3 minutos [POR GRABAR: no existe ninguna grabación]**
+
+| Tiempo | Qué se ve | Qué se dice |
+|---|---|---|
+| 0:00–0:20 | Terminal con `docker compose ps` (ambos servicios sanos) y los dos servidores arrancados | Nivelia registra las formaciones que sigues; esta demo es local, de un solo usuario y sin inicio de sesión. |
+| 0:20–0:40 | «Mis formaciones» en `localhost:5173` | La página inicial lista las formaciones que devuelve la API real. |
+| 0:40–1:10 | «Añadir formación» enviado vacío y con una URL inválida | La validación del cliente señala el campo y no envía la petición. |
+| 1:10–1:50 | Formulario completo (nombre, tipo, URL válida) y «Guardar» | La formación se crea mediante `POST /formations` y aparece en el listado con «Sin temario» y su enlace en pestaña nueva. |
+| 1:50–2:20 | Recarga de la página | Tras recargar sigue ahí: está persistida en PostgreSQL. |
+| 2:20–2:45 | Terminal con `curl http://localhost:3001/formations` o `/docs` | La misma información sale de la API documentada con OpenAPI. |
+| 2:45–3:00 | Salida de `npm run test:e2e` (Playwright) en `frontend/` | El flujo «crear, recargar y sigue» también está cubierto por una prueba automática. |
+
+El guion no se ha ensayado: sus tiempos son una estimación. Los pasos de la demo se comprobaron con la API real y con Playwright, no con una grabación.
 
 `docker compose down` elimina los contenedores y conserva los volúmenes: los datos persisten al volver a levantarlos. No uses `docker compose down -v` salvo que quieras borrar los datos. Desde PostgreSQL 18, la imagen guarda los datos en `/var/lib/postgresql/18/docker` y el volumen se monta en `/var/lib/postgresql`.
 
@@ -552,6 +584,35 @@ Revisar estos riesgos:
 ### **2.6. Tests**
 
 Plan de pruebas del MVP.
+
+**Verificación de NIV-7, 2026-12-03 (sobre el árbol de trabajo, con los cambios de NIV-6 ya commiteados):**
+
+| Comando | Dónde | Resultado |
+|---|---|---|
+| `npm run build`, `npm run lint`, `npm run format:check` | `frontend/` | Sin errores |
+| `npm test` | `frontend/` | 220 de 220 (7 archivos) |
+| `npm run lint`, `npm run format:check` | `backend/` | Sin errores |
+| `npm test` | `backend/` | 122 de 122 (2 suites) |
+| `npm run test:e2e` | `backend/` (`db-test`) | 208 de 208 (8 suites) |
+| `npm run test:e2e` | `frontend/` (Playwright, Chromium) | 13 de 13 |
+
+El `npm run build` del backend no se ejecutó sobre el árbol de trabajo, para no tocar `backend/dist` mientras había un servidor de desarrollo abierto; se ejecutó en el clon aislado (siguiente párrafo). Las pruebas del backend y de Playwright se ejecutaron una detrás de otra, no a la vez.
+
+**Instalación en un entorno aislado, 2026-12-03:** se exportó `HEAD` con `git archive` a un directorio temporal (sin ningún `.env` ni `node_modules`) y se siguió este README: `npm ci` en `frontend/` y `backend/`, `cp` de los tres `.env.example`, `prisma migrate deploy` en las dos bases, `prisma generate` y `prisma migrate status` («Database schema is up to date!»). Para no tocar los servicios ni los datos del usuario, las bases fueron dos contenedores desechables de `postgres:18-alpine` en los puertos 5450 y 5451, y los `.env` del clon usaron los puertos 3011 y 5183. Resultado en el clon: build, lint y `format:check` de ambas aplicaciones sin errores; Vitest 220 de 220; Jest 122 de 122; e2e del backend 208 de 208; Playwright 13 de 13; `POST /formations` devolvió 201 con `Access-Control-Allow-Origin: http://localhost:5183`; `GET /formations` devolvió el registro, que seguía ahí tras reiniciar el backend; `/docs` y el frontend respondieron 200. Los contenedores y los servidores del clon se detuvieron al terminar.
+
+**Docker Compose real en aislamiento, 2026-12-03:** con el `docker-compose.yml` del clon, otro nombre de proyecto (`docker compose -p nivelia-verify`) y un override temporal que sustituye los puertos publicados por `127.0.0.1:5460` y `127.0.0.1:5461` (`ports: !override`), `docker compose up -d --wait` levantó `db` y `db-test` hasta quedar sanos, con volúmenes propios (`nivelia-verify_db-data` y `nivelia-verify_db-test-data`). En ellos, `prisma migrate deploy` aplicó la migración en las dos bases, `prisma migrate status` respondió «Database schema is up to date!» y `npm run test:e2e` del backend pasó 208 de 208. Tras `docker compose down` y un nuevo `up -d --wait`, el estado de las migraciones se conservó (los volúmenes persisten). Al terminar se hizo `down` y se borraron solo los dos volúmenes temporales, nombrándolos; el override y el `.env` del clon se eliminaron. Los servicios del usuario (`nivelia-db-1` y `nivelia-db-test-1`, volúmenes `nivelia_db-data` y `nivelia_db-test-data`) siguieron activos y sanos durante y después.
+
+**Contraste con las specs vigentes, 2026-12-03:**
+
+- `formation-registry` (17 requisitos): cada requisito tiene pruebas en `backend/src/` o `backend/test/` (comprobado buscando sus casos en los archivos de prueba; no se releyó el cuerpo de las 208 pruebas). La persistencia tras reiniciar se comprobó además a mano en el clon aislado, y la comparación de OpenAPI con README §4 está en `openapi.e2e-spec.ts`. No se encontraron diferencias.
+- `formation-registry-ui` (17 requisitos, 56 escenarios): cada escenario tiene una prueba de Vitest o de Playwright cuyo título lo describe (comprobado comparando los títulos de los 220 Vitest y los 13 Playwright con los escenarios; el cuerpo se revisó en la revisión final de NIV-6, no se repitió). No se encontraron diferencias respecto a la spec.
+- Diferencias conocidas entre cliente y API, ya documentadas: la excepción de URL (el cliente deja decidir a la API si el navegador no analiza una URL con host no ASCII, `%` o `xn--`, y solo se probó en Chromium) y los saltos de línea, que el campo de texto elimina antes de validar.
+- Pendientes de NIV-6, sin cambios: el enlace «Nivelia» sin nombre accesible que indique su destino, el foco al volver a la misma ruta, el mensaje del listado sin `VITE_API_URL` y la región «Guardando…».
+
+Diferencias respecto a este README tal como está escrito:
+
+- `npx playwright install chromium` no se verificó desde cero: el navegador ya estaba en la caché de la máquina, así que no se comprobó la descarga ni el tiempo de una instalación limpia. Lo que sí se comprobó es que, con el navegador instalado, las pruebas de Playwright pasan en el clon.
+- El nombre del proyecto Compose y los puertos de esta verificación se cambiaron con un override temporal; el README sigue describiendo los puertos habituales (5432 y 5433).
 
 **Ejecutado a 2026-12-02 (HU-01):**
 

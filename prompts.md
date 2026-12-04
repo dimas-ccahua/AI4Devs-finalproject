@@ -815,10 +815,13 @@ Chromium no comprobada desde cero.
 con las limitaciones registradas. Solicité moverlo a «Finalizada»,
 sin crear commits, hacer push ni abrir PR.
 
-
 **Resultado del cierre:** Claude registró mi aprobación y movió
 NIV-7 a «Finalizada», conservando las limitaciones documentadas.
-No creó commits, no hizo push ni abrió PR.
+En esa ejecución no creó commits, no hizo push ni abrió PR.
+
+Posteriormente comprobó los criterios y las tareas vinculadas
+de HU-01 y movió la historia NIV-1 a «Finalizada» en Jira,
+manteniendo las limitaciones registradas.
 
 **Prompt 2:**
 

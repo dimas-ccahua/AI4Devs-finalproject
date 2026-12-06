@@ -646,7 +646,7 @@ NIV-4 a «Finalizada». No inició NIV-5 ni creó commits durante el cierre.
 **Prompt 2 — Preparación y arranque local con Makefile**
 
 - **Herramienta:** Claude Code.
-- **Modelo:** Opus 5.5.
+- **Modelo:** Sonnet 5.5.
 - **Contexto:** HU-01 está terminada. Se busca preparar el proyecto
   después de clonarlo y arrancar frontend y backend con un único comando.
 
@@ -672,8 +672,7 @@ Comprobó el arranque de ambas aplicaciones, su cierre con Ctrl+C
 y la limpieza de procesos ante fallos, manteniendo PostgreSQL activo.
 Corrigió un fallo inicial de cierre de procesos. Las comprobaciones
 se realizaron en Linux con puertos alternativos; macOS y WSL no se
-verificaron. No creó commits, no hizo push ni abrió PR. Queda pendiente
-mi comprobación manual.
+verificaron. No creó commits, no hizo push ni abrió PR.
 
 **Revisión manual:** comprobé que make start levantó ambas aplicaciones
 y que Ctrl+C las detuvo, manteniendo las dos bases PostgreSQL activas

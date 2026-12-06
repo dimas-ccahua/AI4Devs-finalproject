@@ -158,6 +158,27 @@ Estado: están creados el scaffolding, el entorno de base de datos y HU-01: el b
 - Node.js `24.22.3`, fijado en `.nvmrc`. Con nvm, `nvm use` en la raíz activa esa versión (comprobado con nvm 0.40.3).
 - npm 11 (incluido con Node 24). Cada aplicación tiene su propio `package-lock.json`; no hay `package.json` en la raíz.
 - Docker con Docker Compose v2 (comprobado con Docker 29.8.2 y Compose v5.6.0) para PostgreSQL.
+- Opcional, para el atajo `make`: GNU Make y bash (macOS, Linux y Windows vía WSL).
+
+**Atajo con Make (opcional)**
+
+El `Makefile` de la raíz reúne los pasos de este apartado en dos comandos (`make` sin argumentos muestra la ayuda). Los pasos manuales siguen siendo válidos.
+
+| Comando | Qué hace |
+|---|---|
+| `make setup` | `npm ci` en `backend/` y `frontend/`; copia `.env.example` a `.env`, `backend/.env` y `frontend/.env` **solo si no existen**; `docker compose up -d --wait`; `npx prisma generate`; `npx prisma migrate deploy` en la base de desarrollo y en la de pruebas. |
+| `make start` | Arranca `npm run start:dev` (backend, 3001) y `npm run dev` (frontend, 5173) juntos. **Ctrl+C** detiene ambos, también sus procesos hijos; no toca PostgreSQL ni ningún otro proceso. Si uno de los dos termina por su cuenta (por ejemplo, con el puerto ocupado), detiene el otro y sale con error. |
+
+Notas:
+
+- `make setup` no instala el navegador de Playwright: sigue siendo `npx playwright install chromium` en `frontend/`, solo para `npm run test:e2e`.
+- `npm ci` borra y recrea `node_modules`: detén antes los servidores de desarrollo.
+- Los `.env` recién creados traen contraseñas de ejemplo (`change-me-*`) y deben coincidir entre `.env` y `backend/.env`; cámbialas antes de ejecutar `make setup` si lo necesitas, porque PostgreSQL las toma del `.env` de la raíz al crear el volumen por primera vez.
+- `make start` exige que existan los `.env` y las dependencias; si faltan, indica ejecutar `make setup`. Para parar PostgreSQL: `docker compose down` (sin `-v`).
+- `COMPOSE` permite cambiar el comando de Compose, por ejemplo `make setup COMPOSE="docker compose -p otro -f docker-compose.yml -f override.yml"`.
+- En Windows, ejecútalo dentro de WSL, con Node, npm y Docker accesibles desde WSL y el repositorio en su sistema de archivos (no en `/mnt/c`).
+
+Comprobado el 2026-12-05 solo en Linux (GNU Make 4.3, bash 5.2, Docker Compose v5.6.0), en un clon aislado de `HEAD` con otro proyecto Compose, puertos 5460/5461/3011/5183 y sin tocar los servicios del usuario: `make setup` completo (y una segunda vez, sin sobrescribir los `.env`, con «No pending migrations»); `make start` con backend y frontend respondiendo 200; Ctrl+C en un terminal real (pty), `SIGTERM` a `make` y fallo de un proceso por puerto ocupado dejaron 0 procesos y 0 puertos del clon, con PostgreSQL en marcha. **No verificado:** macOS (trae GNU Make 3.81 y bash 3.2; el Makefile evita las funciones posteriores, pero no se ejecutó), Windows con WSL, ni `make start` con los puertos por defecto 3001/5173 (estaban ocupados por los servidores del usuario).
 
 **Instalación de dependencias**
 

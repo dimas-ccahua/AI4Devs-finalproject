@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest'
+
+import { ApiError } from '@/lib/api/api-error'
+
+import {
+  STALE_MESSAGE,
+  toOperationFailure,
+  UNCERTAIN_MESSAGE,
+} from './syllabus-errors'
+
+const rejected = (status: number, messages: string[] = []) =>
+  new ApiError('rejected', { status, messages })
+
+describe('toOperationFailure', () => {
+  it('un resultado incierto avisa y no es un elemento desfasado', () => {
+    expect(toOperationFailure(new ApiError('uncertain'))).toEqual({
+      fields: {},
+      general: UNCERTAIN_MESSAGE,
+      stale: false,
+      uncertain: true,
+    })
+  })
+
+  it('un 404 indica que el temario está desfasado', () => {
+    const failure = toOperationFailure(rejected(404))
+
+    expect(failure.stale).toBe(true)
+    expect(failure.uncertain).toBe(false)
+    expect(failure.general).toMatch(/ya no existe/)
+  })
+
+  it('un 409 indica que el temario está desfasado', () => {
+    expect(toOperationFailure(rejected(409))).toMatchObject({
+      stale: true,
+      general: STALE_MESSAGE,
+    })
+  })
+
+  it.each([
+    [['title should not be empty'], ['title']],
+    [['title must be shorter than or equal to 200 characters'], ['title']],
+    [['description must be a string'], ['description']],
+    [
+      ['title should not be empty', 'description must be a string'],
+      ['title', 'description'],
+    ],
+    [['title must not be an object or array'], ['title']],
+  ])(
+    'un 400 con %j asigna los campos %j, sin aviso general',
+    (messages, fields) => {
+      const failure = toOperationFailure(rejected(400, messages))
+
+      expect(Object.keys(failure.fields)).toEqual(fields)
+      expect(failure.general).toBeNull()
+      expect(failure.stale).toBe(false)
+    },
+  )
+
+  it('los textos por campo son fijos y en español, no los de la API', () => {
+    const failure = toOperationFailure(
+      rejected(400, ['title should not be empty']),
+    )
+
+    expect(failure.fields.title).toMatch(/título/)
+    expect(failure.fields.title).not.toMatch(/should not be empty/)
+  })
+
+  it.each([
+    [['property position should not exist']],
+    [['request body must be a JSON object']],
+    [[]],
+  ])('un 400 con %j va al aviso general', (messages) => {
+    const failure = toOperationFailure(rejected(400, messages))
+
+    expect(failure.fields).toEqual({})
+    expect(failure.general).not.toBeNull()
+  })
+
+  it('un 400 con un campo y otro mensaje conserva ambos', () => {
+    const failure = toOperationFailure(
+      rejected(400, [
+        'title should not be empty',
+        'property x should not exist',
+      ]),
+    )
+
+    expect(Object.keys(failure.fields)).toEqual(['title'])
+    expect(failure.general).not.toBeNull()
+  })
+
+  it.each([413, 415, 422])('un %i es un aviso general', (status) => {
+    const failure = toOperationFailure(rejected(status))
+
+    expect(failure.fields).toEqual({})
+    expect(failure.general).not.toBeNull()
+    expect(failure.stale).toBe(false)
+  })
+
+  it('la falta de configuración y los errores desconocidos son avisos generales', () => {
+    expect(toOperationFailure(new ApiError('config')).general).toMatch(
+      /configurad/,
+    )
+    expect(toOperationFailure(new Error('x')).general).not.toBeNull()
+    expect(toOperationFailure('x').general).not.toBeNull()
+  })
+})

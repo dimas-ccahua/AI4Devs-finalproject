@@ -6,15 +6,20 @@ import {
   ApiInternalServerErrorResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiPayloadTooLargeResponse,
   ApiTags,
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger';
+import { ApiErrors } from '../common/api-errors';
+import { IdParam } from '../common/id-param';
 import { ErrorResponse } from '../common/error-response';
 import type { Formation } from '../generated/prisma/client';
 import { CreateFormationDto } from './dto/create-formation.dto';
+import { FormationDetailResponse } from './dto/formation-detail.response';
 import { FormationResponse } from './dto/formation.response';
 import { FormationsService } from './formations.service';
+import type { BlockView } from '../syllabus/syllabus.select';
 import { CreateFormationRequestGuard } from './guards/create-formation-request.guard';
 
 const internalError = {
@@ -78,5 +83,27 @@ export class FormationsController {
   @ApiInternalServerErrorResponse(internalError)
   findAll(): Promise<Formation[]> {
     return this.formations.findAll();
+  }
+
+  @Get(':formationId')
+  @ApiOperation({
+    operationId: 'getFormation',
+    summary: 'Consultar una formación con su temario',
+    description:
+      'Devuelve la formación con sus bloques en orden y, en cada bloque, ' +
+      'sus lecciones en orden. `blocks` es `[]` si no tiene temario. ' +
+      'Un identificador sin formación, o con formato no válido, responde 404.',
+  })
+  @ApiParam({ name: 'formationId', type: 'string', format: 'uuid' })
+  @ApiOkResponse({
+    type: FormationDetailResponse,
+    description: 'La formación con su temario.',
+  })
+  @ApiErrors(404, 500)
+  findOne(
+    @IdParam('formationId')
+    formationId: string,
+  ): Promise<Formation & { blocks: BlockView[] }> {
+    return this.formations.findOne(formationId);
   }
 }

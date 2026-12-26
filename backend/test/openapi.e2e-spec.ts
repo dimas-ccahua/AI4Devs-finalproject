@@ -9,6 +9,10 @@ import { createApp } from './formations-app';
 
 // Compara el documento publicado con el contrato de README §4, leído del
 // propio README. Las descripciones y los ejemplos no se comparan.
+//
+// Detecta desalineación documental (rutas, esquemas, códigos, límites). No
+// verifica que las respuestas reales cumplan el contrato: README §4 se generó a
+// partir de este mismo documento. Eso lo comprueban las pruebas de comportamiento.
 
 type Node = Record<string, unknown>;
 
@@ -82,12 +86,23 @@ describe('Documento OpenAPI (e2e)', () => {
   });
 
   it('publica las rutas y operaciones de README §4', () => {
-    expect(Object.keys(contract.paths)).toEqual(['/formations']);
+    expect(Object.keys(contract.paths).sort()).toEqual(
+      [
+        '/blocks/{blockId}',
+        '/blocks/{blockId}/lessons',
+        '/blocks/{blockId}/move',
+        '/formations',
+        '/formations/{formationId}',
+        '/formations/{formationId}/blocks',
+        '/lessons/{lessonId}',
+        '/lessons/{lessonId}/move',
+      ].sort(),
+    );
     expect(operations(document)).toEqual(operations(contract));
   });
 
   it('publica los esquemas de README §4', () => {
-    expect(Object.keys(contract.components?.schemas ?? {})).toHaveLength(4);
+    expect(Object.keys(contract.components?.schemas ?? {})).toHaveLength(12);
     expect(normalize(document.components?.schemas, document)).toEqual(
       normalize(contract.components?.schemas, contract),
     );

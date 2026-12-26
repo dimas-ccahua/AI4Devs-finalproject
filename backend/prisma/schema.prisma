@@ -38,6 +38,39 @@ model Formation {
   url         String?       @db.VarChar(2048)
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  blocks      Block[]
 
   @@map("formations")
+}
+
+// Bloque del temario de una formación. El orden se guarda en `position`; se
+// permiten saltos en la numeración. Los `CHECK` (título no vacío y
+// `position >= 0`) están en el SQL de la migración.
+model Block {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  formationId String    @map("formation_id") @db.Uuid
+  title       String    @db.VarChar(200)
+  position    Int
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  formation   Formation @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+
+  @@unique([formationId, position])
+  @@map("blocks")
+}
+
+// Lección de un bloque. `completed_at` lo añadirá HU-03.
+model Lesson {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  blockId     String   @map("block_id") @db.Uuid
+  title       String   @db.VarChar(200)
+  description String?  @db.Text
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  block       Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@unique([blockId, position])
+  @@map("lessons")
 }

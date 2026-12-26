@@ -18,6 +18,23 @@ OpenAPI en `/docs`). El frontend de HU-01 está implementado («Mis formaciones�
 `openspec/specs/formation-registry-ui/spec.md` y su cambio está archivado en
 `openspec/changes/archive/2026-12-03-hu-01-frontend-formations/`.
 
+HU-02 (organizar el temario, Jira KAN-2) está implementada y probada con
+pruebas automáticas: modelos `Block` y `Lesson` (migración
+`create_blocks_and_lessons`), módulo `backend/src/syllabus/`, `GET
+/formations/:formationId` y el detalle `/formations/:formationId` con el
+temario editable en `frontend/src/features/syllabus/`. El usuario la comprobó
+manualmente el 2026-12-26 (crear, editar y eliminar bloques y lecciones;
+reordenar y conservar el orden; cancelar borrados; crear solo con teclado; no
+probó 5 bloques y 20 lecciones ni «no encontrada»; esa comprobación fue anterior a
+las correcciones de la revisión adversarial y no se ha repetido) y el usuario la
+**aprobó el 2026-12-26** con la evidencia y las limitaciones documentadas. KAN-2 y
+KAN-3 a KAN-6 están en «Completado» en Jira. Su cambio de OpenSpec está archivado
+en `openspec/changes/archive/2026-12-26-hu-02-syllabus/` y sus specs están
+sincronizadas en `openspec/specs/`: `syllabus` y `syllabus-ui` (nuevas),
+`formation-registry` (con la consulta de una formación con su temario) y
+`formation-registry-ui` (que ya no exige «Sin temario»). Desde HU-02, «Mis
+formaciones» ya no muestra «Sin temario».
+
 OpenSpec (CLI 2.1.1) está inicializado: existe `openspec/config.yaml`
 con el schema `spec-driven`. La spec vigente del backend de HU-01 es
 `openspec/specs/formation-registry/spec.md`. Su cambio está archivado en
@@ -128,8 +145,10 @@ El hook de `.claude/settings.json` formatea con Prettier los archivos de
 
 ## Gestión de tareas
 
-Las tareas se gestionan en un gestor externo, hoy Jira
-(proyecto Nivelia, clave `NIV`), mediante el MCP `atlassian`.
+Las tareas se gestionan en un gestor externo, hoy Jira, mediante el
+MCP `atlassian`. Para la Entrega Final el proyecto vigente es `KAN`
+(HU-02 es KAN-2, con subtareas KAN-3 a KAN-6). `NIV` (proyecto Nivelia)
+es la referencia histórica de la Entrega 2.
 Consulta allí el estado, el orden y las dependencias; no los
 copies en este archivo. Antes de usar skills que dependan de
 estados o tipos de incidencia, compruébalos en el gestor.
@@ -146,7 +165,20 @@ estados o tipos de incidencia, compruébalos en el gestor.
   antes de implementar cada tarea. Mantén la coherencia con el README.
   Si hay una contradicción, señálala antes de implementar.
 
-## Objetivo inmediato: Entrega 2
+## Entrega Final (vigente)
+
+La rama vigente es `final-project-dg` y el proyecto de Jira es `KAN`.
+El alcance del producto está en
+[`docs/prd/alcance-mvp.md`](docs/prd/alcance-mvp.md); los criterios de
+HU-02 están en KAN-2. HU-02 (temario) está implementada, comprobada manualmente por el usuario (antes
+de las últimas correcciones), aprobada por él el 2026-12-26 y «Completado» en
+Jira. Su cambio de OpenSpec está archivado y sincronizado con las specs vigentes;
+no cambies estados en Jira sin que lo pida. HU-03 y HU-04 siguen sin
+especificar: no las implementes sin su spec. Las
+restricciones de abajo sobre importación desde URL, landing y
+autenticación siguen vigentes.
+
+## Objetivo de la Entrega 2 (histórico)
 
 Implementar HU-01: registrar y listar formaciones.
 
@@ -155,8 +187,9 @@ recargar y comprobar que sigue apareciendo en «Mis formaciones».
 
 La demo será local, de un solo usuario y sin inicio de sesión.
 
-No implementar todavía temarios, avance, sugerencias de IA, importación
-desde URL, landing ni autenticación.
+En la Entrega 2 no se implementaban temarios, avance ni sugerencias de IA.
+Esa restricción ya no rige para HU-02 (ver «Entrega Final»). Siguen fuera
+de alcance la importación desde URL, la landing y la autenticación.
 
 ## Arquitectura prevista
 
@@ -220,6 +253,46 @@ Respetar la sección 4 del README:
 - Abrir enlaces externos con `target="_blank"` y
   `rel="noopener noreferrer"`.
 
+## Contrato de HU-02
+
+Fuentes: los 11 criterios de KAN-2, la sección 4 del README (contrato
+OpenAPI) y las specs vigentes `openspec/specs/syllabus/`,
+`syllabus-ui/`, `formation-registry/` y `formation-registry-ui/` (su cambio
+archivado está en `openspec/changes/archive/2026-12-26-hu-02-syllabus/`).
+
+- Un bloque es `{ id, title, lessons }` y una lección `{ id, title,
+  description }`, siempre en el orden del temario. La API no expone `position`.
+- `title`: obligatorio, recortado, 1–200 caracteres Unicode, sin U+0000 ni
+  suplentes sueltos. `description` de una lección: opcional, recortada, vacía
+  o `null` se guarda como `null`; al editar, omitida conserva su valor.
+- Las altas añaden al final. Subir o bajar intercambia con el vecino; el primero
+  no sube ni el último baja (`409`). Una lección nunca cambia de bloque. Los
+  movimientos y altas del mismo padre se serializan bloqueando su fila. Si otra
+  petición borra el elemento o su vecino durante un movimiento, este responde
+  `404` y no cambia nada (no `500`).
+- Un identificador sin elemento o con formato no UUID responde `404` (decisión
+  aceptada por el usuario el 2026-12-26, igual que `409` al mover fuera de los
+  extremos, la descripción sin máximo propio y la reutilización de las reglas
+  de texto y del límite de 15 s de HU-01).
+- Eliminar un bloque elimina sus lecciones. `completed_at` no existe hasta HU-03.
+- Las posiciones y los `CHECK` de título no vacío están en la migración
+  `create_blocks_and_lessons`; no la edites una vez aplicada.
+- Las operaciones con cuerpo reutilizan `createJsonRequestGuard`
+  (`backend/src/common/`): solo JSON, sin claves no previstas, 413 por encima de
+  102400 bytes.
+- `openapi.e2e-spec.ts` compara el documento generado con el bloque OpenAPI del
+  README §4: cualquier cambio de contrato exige actualizar ambos a la vez. Detecta
+  desalineación **documental**; no verifica las respuestas reales (el README se
+  generó de ese mismo documento y no se comparan descripciones ni ejemplos), que
+  comprueban las pruebas de comportamiento.
+- En el frontend, el detalle recarga el temario tras cada operación correcta
+  (sin cambios optimistas), solo admite una operación a la vez (con una en curso,
+  los controles son `aria-disabled` y abrir un formulario o una confirmación se
+  ignora) y confirma los borrados en línea. Tras eliminar, el foco va al
+  encabezado de la sección que contenía el elemento (D8): el del bloque para una
+  lección y el nombre de la formación para un bloque. Las pruebas de Vitest del temario usan la API falsa de
+  `frontend/src/test/syllabus-fake-api.ts`.
+
 ## Flujo de implementación
 
 El trabajo se organiza en dos etapas. Antes, HU-01 y sus tareas se
@@ -270,11 +343,13 @@ su resultado y cualquier comprobación pendiente.
 
 ## Git
 
-- Rama de Entrega 2: `feature/entrega-2-dg`.
+- Rama de la Entrega Final: `final-project-dg`. Rama de la Entrega 2
+  (histórica): `feature/entrega-2-dg`.
 - Conservar los cambios existentes del usuario.
 - No crear commits, hacer push ni abrir PRs salvo que el usuario lo pida
   o invoque explícitamente un workflow que lo autorice.
-- La entrega del curso se realiza mediante rama y Typeform.
+- La entrega del curso se realiza mediante rama y Typeform. Abrir un PR no es
+  obligatorio para la entrega: solo se hace si el usuario lo solicita.
 
 ## Reglas de proceso
 
@@ -282,10 +357,13 @@ El commit, el push y el PR requieren autorización explícita del usuario
 (ver «Git»). Las reglas de cierre siguientes se aplican solo cuando la dé.
 
 - Antes de tocar código: comprobar que estás en la rama
-  feature/entrega-2-dg. Nunca commitear directamente en main.
-- Al cerrar la tarea: usar la skill /commit, luego gh pr create
-  con una descripción completa de los cambios en el cuerpo del PR.
-- Después de abrir el PR: usar el subagente adversarial-reviewer
-  sobre él, antes de darlo por terminado.
-- No repitas ese resumen en el chat: la sesión se va a perder,
-  el PR no. Responde solo con la URL del PR.
+  final-project-dg. Nunca commitear directamente en main.
+- Al cerrar la tarea, y solo con autorización del usuario: usar la skill
+  /commit. Antes, revisar el diff y el staging para excluir secretos, `.env`
+  y archivos generados.
+- El PR es opcional: no se abre salvo que el usuario lo solicite. Si lo
+  solicita: `gh pr create` con una descripción completa de los cambios en el
+  cuerpo del PR y, después de abrirlo, usar el subagente adversarial-reviewer
+  sobre él antes de darlo por terminado.
+- Solo cuando se abra un PR: no repitas su resumen en el chat, porque la sesión
+  se va a perder y el PR no; responde solo con la URL del PR.

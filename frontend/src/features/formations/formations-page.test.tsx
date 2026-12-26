@@ -99,7 +99,7 @@ describe('listado', () => {
     expect(
       within(item).getByText('Inteligencia artificial'),
     ).toBeInTheDocument()
-    expect(within(item).getByText('Sin temario')).toBeInTheDocument()
+    expect(within(item).queryByText(/temario/i)).not.toBeInTheDocument()
   })
 
   it('con solo los obligatorios no hay etiquetas vacías ni «null»', async () => {
@@ -107,11 +107,81 @@ describe('listado', () => {
     renderList()
     const item = await screen.findByRole('listitem')
     expect(within(item).getByText('Curso')).toBeInTheDocument()
-    expect(within(item).getByText('Sin temario')).toBeInTheDocument()
+    expect(within(item).queryByText(/temario/i)).not.toBeInTheDocument()
     expect(within(item).queryByText(/Institución/)).not.toBeInTheDocument()
     expect(within(item).queryByText(/Categoría/)).not.toBeInTheDocument()
     expect(item.textContent).not.toMatch(/null|undefined/)
-    expect(within(item).queryByRole('link')).not.toBeInTheDocument()
+    // El nombre enlaza al detalle, pero no hay enlace a la formación original.
+    expect(
+      within(item).queryByRole('link', { name: 'Ver formación original' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('la tarjeta no muestra «Sin temario» ni ningún indicador del temario', async () => {
+    respond(() =>
+      json(200, [
+        make({ id: '1', name: 'Una', institution: 'Nivelia', category: 'IA' }),
+        make({ id: '2', name: 'Otra' }),
+      ]),
+    )
+    renderList()
+    await screen.findAllByRole('listitem')
+
+    expect(screen.queryByText(/sin temario/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/temario/i)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/bloques?|lecciones?|avance|%/i),
+    ).not.toBeInTheDocument()
+  })
+
+  it('el nombre es un enlace al detalle de esa formación, en la misma pestaña', async () => {
+    respond(() =>
+      json(200, [
+        make({ id: 'abc-1', name: 'Primera' }),
+        make({ id: 'abc-2', name: 'Segunda' }),
+      ]),
+    )
+    renderList()
+    await screen.findAllByRole('listitem')
+
+    const first = screen.getByRole('link', { name: 'Primera' })
+    const second = screen.getByRole('link', { name: 'Segunda' })
+    expect(first).toHaveAttribute('href', '/formations/abc-1')
+    expect(second).toHaveAttribute('href', '/formations/abc-2')
+    expect(first).not.toHaveAttribute('target')
+    // El enlace sigue dentro del encabezado de la tarjeta.
+    expect(first.closest('h2')).not.toBeNull()
+  })
+
+  it('codifica el identificador en la ruta del detalle', async () => {
+    respond(() => json(200, [make({ id: 'a b/c', name: 'Rara' })]))
+    renderList()
+
+    expect(await screen.findByRole('link', { name: 'Rara' })).toHaveAttribute(
+      'href',
+      '/formations/a%20b%2Fc',
+    )
+  })
+
+  it('con URL, el nombre enlaza al detalle y el enlace original sigue siendo independiente', async () => {
+    respond(() =>
+      json(200, [
+        make({ id: 'f-1', name: 'Con URL', url: 'https://example.com/curso' }),
+      ]),
+    )
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    const name = within(item).getByRole('link', { name: 'Con URL' })
+    const original = within(item).getByRole('link', {
+      name: 'Ver formación original',
+    })
+    expect(name).toHaveAttribute('href', '/formations/f-1')
+    expect(name).not.toHaveAttribute('target')
+    expect(original).toHaveAttribute('href', 'https://example.com/curso')
+    expect(original).toHaveAttribute('target', '_blank')
+    expect(original).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(within(item).getAllByRole('link')).toHaveLength(2)
   })
 
   it('muestra la etiqueta en español de los siete tipos', async () => {

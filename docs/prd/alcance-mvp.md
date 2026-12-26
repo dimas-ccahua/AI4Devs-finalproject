@@ -1,0 +1,199 @@
+# Alcance del MVP de Nivelia
+
+Documento de referencia del alcance. No es el PRD completo: recoge qué
+problema resuelve Nivelia, para quién, qué incluye el MVP y qué queda fuera,
+sin diseño técnico.
+
+- **Fecha:** 2026-12-21. Actualizado el 2026-12-26 con el estado de HU-02.
+- **Fuentes:** `readme.md` (alcance general, §1, §3.2, §5) y la historia
+  [KAN-2](https://technanobig.atlassian.net/browse/KAN-2) de Jira
+  (delimitación de HU-02; sus 10 criterios no se repiten aquí). Para el estado de HU-01, el README
+  §2.6 y las specs de `openspec/specs/`.
+- **Etiquetas:** se conservan las del README. **[Acordado]** es una decisión
+  tomada; **[Propuesta]** está pendiente de validar; **[Pendiente]** es una
+  decisión o dato que nadie ha cerrado. Lo que no está documentado se
+  indica como tal y no se rellena.
+
+## 1. Problema
+
+Quien estudia por su cuenta suele tener formaciones repartidas entre varias
+plataformas e instituciones (un programa especializado, cursos de Udemy o
+Udacity, listas de YouTube, una ruta de autoestudio creada con una IA).
+Cada plataforma muestra su propio progreso, algunas no muestran ninguno y
+no existe una vista común. Por eso es fácil perder el hilo, no saber por
+dónde continuar y acumular teoría sin aplicarla. (README §1.1)
+
+## 2. Usuarios
+
+- **Usuario objetivo:** personas que aprenden de forma autónoma y siguen a
+  la vez varias formaciones de distinto tipo (cursos, programas
+  especializados, diplomados, maestrías, doctorados o rutas de autoestudio)
+  en plataformas o instituciones diferentes. (README §1.1)
+- **Contexto de la demo [Acordado]:** local, un solo usuario y sin inicio de
+  sesión. (README §2.5)
+
+## 3. Propuesta de valor
+
+Tres verbos del README §1.1:
+
+- **Organizar:** reunir todas las formaciones en «Mis formaciones», sin
+  importar dónde se sigan.
+- **Retomar:** mostrar el avance de cada formación y la próxima lección
+  pendiente.
+- **Aplicar:** sugerir proyectos de práctica y explicar qué lecciones
+  completadas respaldan cada sugerencia.
+
+## 4. Alcance del MVP [Acordado]
+
+Cuatro funcionalidades imprescindibles (README §1.2). El estado es el del
+repositorio a esta fecha.
+
+### 4.1 Implementado: HU-01, registrar y consultar formaciones
+
+- Alta con `name` y `type` obligatorios; `category`, `institution` y `url`
+  opcionales. Una formación puede guardarse sin temario.
+- Listado «Mis formaciones», con estado vacío, enlace a la URL original en
+  pestaña nueva. La etiqueta «Sin temario» que mostraba en la Entrega 2 se
+  retiró en HU-02 (KAN-2, criterio 11).
+- Persistencia tras recargar.
+
+Evidencia: specs `formation-registry` y `formation-registry-ui`, y las
+pruebas que registra README §2.6 (ejecutadas el 2026-12-03). El README
+declara también pendientes de NIV-6, comprobación solo con Chromium, sin
+lectores de pantalla y sin despliegue.
+
+### 4.2 HU-02 implementada y aprobada; HU-03 y HU-04 previstas
+
+**HU-02, organizar el temario** (delimitada por KAN-2). **Implementada,
+probada con pruebas automáticas y comprobada manualmente por el usuario el
+2026-12-26** (crear, editar y eliminar bloques y lecciones; reordenar y conservar
+el orden tras recargar; cancelar borrados; crear solo con teclado). **No se
+probó manualmente** un temario de 5 bloques y 20 lecciones ni el caso «no
+encontrada». Esa comprobación fue anterior a las correcciones de la revisión adversarial y
+no se ha repetido. **El usuario aprobó HU-02 el
+2026-12-26** con la evidencia y las limitaciones documentadas, y KAN-2 y sus
+subtareas están «Completado» en Jira. Entra:
+
+- Detalle de formación, al que se llega desde un enlace en el nombre, en
+  «Mis formaciones». Muestra el nombre y el temario, o un estado vacío con
+  «Añadir bloque».
+- Alta, edición, borrado con confirmación y reordenación (Subir y Bajar) de
+  bloques y lecciones. Al borrar un bloque se borran sus lecciones; al borrar
+  una lección, solo esa.
+- Dos niveles: bloque → lección. Los subtítulos internos van en la
+  descripción de la lección.
+- Títulos obligatorios, de 1 a 200 caracteres.
+
+**HU-03, marcar lecciones y consultar el avance.** Marcar y desmarcar
+lecciones; avance = completadas / total, en porcentaje entero redondeado
+hacia abajo; «Sin temario» si no hay lecciones; próxima lección pendiente
+según el orden; visible en el listado y en el detalle.
+
+**HU-04, sugerencias de proyectos con IA.** Hasta tres sugerencias por
+petición, basadas en las lecciones completadas, cada una con las lecciones
+que la respaldan y el aviso de que completar lecciones no demuestra
+dominio. Sin lecciones completadas no se llama a la IA. Si la IA falla se
+puede reintentar. Las sugerencias no se guardan.
+
+El cambio de OpenSpec de HU-02 está archivado en
+`openspec/changes/archive/2026-12-26-hu-02-syllabus/` y sincronizado con las specs
+vigentes (`syllabus`, `syllabus-ui`, `formation-registry` y
+`formation-registry-ui`); su contrato está en README §4. Para HU-03 y HU-04 no hay spec ni
+código, y los endpoints de avance y sugerencias no están especificados
+(README §4, «POR COMPLETAR»).
+
+## 5. Fuera de alcance
+
+### 5.1 Fuera de HU-02 (KAN-2)
+
+Estas exclusiones delimitan la historia. **No** implican, por sí solas, que
+queden fuera del MVP.
+
+| Fuera de HU-02 | Dónde va o en qué estado queda |
+|---|---|
+| Marcar lecciones y calcular el avance | HU-03 |
+| Sugerencias con IA | HU-04 |
+| Pegar un índice en texto | Opcional en el README; ver decisiones pendientes |
+| Mover lecciones entre bloques | Sin destino documentado; ver decisiones pendientes |
+| Editar o borrar la formación | Sin destino documentado; ver decisiones pendientes |
+
+### 5.2 Fuera del MVP [Acordado] (README §1.2)
+
+- Importación automática desde URL.
+- Acceso a contenido que requiera iniciar sesión en la plataforma de origen.
+- Extensión de navegador.
+- Sincronización del progreso con las plataformas.
+- Generación de cursos completos con IA.
+- Registro de costos de las formaciones.
+
+Otras exclusiones documentadas en el README:
+
+- Jerarquías académicas adicionales (semestre → asignatura → unidad). Las
+  maestrías y los doctorados se pueden registrar, pero con la estructura de
+  dos niveles.
+- Historial de sugerencias y sugerencias que combinan varias formaciones
+  (README §5, HU-04).
+- Catálogos o entidades propias para categoría e institución: texto libre en
+  el MVP **[Propuesta]** (README §3.2).
+- Autenticación, cuentas y uso compartido: se evaluarán antes de habilitarlos
+  (README §2.5).
+
+**Motivos documentados.** El README da motivo de muy pocas decisiones: la
+edición manual de HU-02 basta para el MVP, por eso pegar un índice no es
+imprescindible (§1.2); y las peticiones de IA se limitan «para controlar el
+abuso y los costos» (§2.5). Para el resto de exclusiones, **el README no
+documenta el motivo** y aquí no se inventa.
+
+## 6. Contradicciones y decisiones pendientes
+
+### Contradicciones entre fuentes
+
+Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
+2026-12-26 al cerrar la implementación de HU-02.
+
+1. **Criterios de HU-02: README §5 y KAN-2. Resuelta.** README §5 recoge ahora
+   los 11 criterios de KAN-2 en lugar de los siete de la Entrega 1, y el
+   resumen de README §1.2 coincide con ellos.
+2. **Contenido del detalle. Resuelta.** README §1.3 y §1.2 indican ahora que
+   el detalle se entrega por fases: HU-02 aporta nombre y temario; el avance
+   y la próxima lección llegan con HU-03 y las sugerencias con HU-04.
+3. **Instrucciones del repositorio. Resuelta.** `AGENTS.md` identifica `KAN`
+   y `final-project-dg` como vigentes para la Entrega Final, conserva `NIV`
+   y `feature/entrega-2-dg` como históricos, ya no prohíbe trabajar en el
+   temario y enlaza este documento.
+4. **«Sin temario» en el listado de HU-01. Resuelta.** README §5 (HU-01,
+   criterio 8), §3.2, la demo local y la descripción del Ticket 3 reflejan que
+   el listado ya no muestra texto sobre el temario (KAN-2, criterio 11); el
+   criterio 7 de HU-01 precisa que se refiere al enlace a la formación
+   original. HU-03 volverá a mostrar «Sin temario» como parte del avance.
+
+### Decisiones pendientes
+
+- **Editar o borrar una formación.** KAN-2 lo deja fuera de HU-02. No está
+  documentado si queda fuera del MVP o va en otra historia.
+- **Mover lecciones entre bloques.** Misma situación.
+- **Pegar un índice en texto.** El README lo marca opcional y no lo incluye
+  en el MVP ni lo excluye de forma expresa.
+- **Proveedor y modelo de IA para HU-04.** Pendiente (README §2.2). No
+  bloquea HU-02.
+- **Despliegue, URL del proyecto y herramienta de CI/CD.** Sin definir
+  (README §0.4 y §2.4).
+- **Requisitos de teclado y accesibilidad de HU-01** no se han extendido por
+  escrito al temario: la spec `syllabus-ui` no tiene ninguno. Lo probado (DOM y
+  foco en jsdom, un caso de Playwright y el alta con teclado que comprobó el
+  usuario) y sus límites (sin lectores de pantalla ni conformidad declarada)
+  están en README §2.6.
+- **Contrato de API de avance y sugerencias.** Por especificar (README §4). El
+  del temario (HU-02) ya está especificado.
+
+### Decisiones resueltas
+
+Aceptadas por el usuario el 2026-12-26 (comportamientos de HU-02 que KAN-2 no
+fijaba):
+
+- Un identificador con formato no UUID responde `404`, igual que uno inexistente.
+- Subir o bajar fuera de los extremos responde `409` y no cambia nada.
+- La descripción de una lección no tiene máximo propio (solo la limita el
+  tamaño del cuerpo, 100 KiB).
+- El temario reutiliza las reglas de texto de HU-01 (recorte, Unicode, U+0000 y
+  suplentes sueltos) y el límite de espera de 15 s del cliente.

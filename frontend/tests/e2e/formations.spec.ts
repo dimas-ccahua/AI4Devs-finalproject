@@ -70,7 +70,8 @@ test.describe('Alta y listado de formaciones', () => {
     await expect(created.getByText('Diplomado')).toBeVisible()
     await expect(created.getByText('Pruebas')).toBeVisible()
     await expect(created.getByText('Nivelia')).toBeVisible()
-    await expect(created.getByText('Sin temario')).toBeVisible()
+    // El listado ya no muestra ningún texto sobre el temario.
+    await expect(created.getByText('Sin temario')).toHaveCount(0)
 
     // «Atrás» no vuelve al formulario enviado.
     await page.goBack()
@@ -108,7 +109,11 @@ test.describe('Alta y listado de formaciones', () => {
     const name = unique('Curso e2e sin URL')
     await createWithForm(page, { name })
     await expect(item(page, name)).toBeVisible()
-    await expect(item(page, name).getByRole('link')).toHaveCount(0)
+    // Solo el nombre enlaza (al detalle): no hay enlace a la formación original.
+    await expect(item(page, name).getByRole('link')).toHaveCount(1)
+    await expect(
+      item(page, name).getByRole('link', { name: 'Ver formación original' }),
+    ).toHaveCount(0)
   })
 
   test('una URL que el navegador acepta y la API rechaza muestra el error junto al campo', async ({

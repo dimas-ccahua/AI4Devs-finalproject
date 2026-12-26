@@ -25,7 +25,7 @@ Nivelia
 
 Nivelia es una aplicación web para personas que estudian en distintas plataformas o instituciones. Les permite registrar sus formaciones en un solo lugar, organizar el temario en bloques y lecciones, retomar el estudio desde la próxima lección pendiente y recibir sugerencias de proyectos de práctica, generadas con IA, basadas en las lecciones que han marcado como completadas.
 
-**Convención de este documento.** Este README documenta el producto desde la Entrega 1 y se actualiza durante la implementación. A 2026-12-03 están implementados y probados el backend y el frontend de HU-01, y el usuario comprobó manualmente el flujo con los servidores de desarrollo; falta el despliegue. Cada decisión se marca así:
+**Convención de este documento.** Este README documenta el producto desde la Entrega 1 y se actualiza durante la implementación. A 2026-12-03 están implementados y probados el backend y el frontend de HU-01, y el usuario comprobó manualmente el flujo con los servidores de desarrollo; falta el despliegue. A 2026-12-26, HU-02 (organizar el temario, [KAN-2](https://technanobig.atlassian.net/browse/KAN-2)) está implementada en el backend y en el frontend y probada con pruebas automáticas; el usuario completó una comprobación manual el 2026-12-26 (alcance exacto en la sección 2.6, anterior a las últimas correcciones y no repetida después) y **aprobó la historia ese mismo día** con la evidencia y las limitaciones documentadas. Cada decisión se marca así:
 
 - **[Acordado]**: decisión tomada que guía la implementación.
 - **[Propuesta]**: recomendación de este borrador, pendiente de validación.
@@ -68,6 +68,8 @@ Aún no hay URL de despliegue. [POR COMPLETAR]
 
 ### **1.2. Características y funcionalidades principales:**
 
+Referencia del alcance del MVP, con lo implementado, lo previsto, lo que queda fuera y las decisiones pendientes: [docs/prd/alcance-mvp.md](docs/prd/alcance-mvp.md).
+
 Funcionalidades imprescindibles del MVP **[Acordado]**:
 
 1. **Registrar y consultar formaciones** (HU-01)
@@ -78,9 +80,13 @@ Funcionalidades imprescindibles del MVP **[Acordado]**:
    - En la interfaz: «Mis formaciones» (listado) y «Añadir formación» (alta).
 
 2. **Organizar el temario manualmente** (HU-02)
+   - Se entrega un detalle de formación al que se llega desde el enlace en el nombre, en «Mis formaciones». Muestra el nombre y el temario, o un estado vacío con la acción «Añadir bloque». El avance y las sugerencias corresponden a HU-03 y HU-04.
+   - Alta, edición, borrado con confirmación y reordenación (Subir y Bajar) de bloques y lecciones. Eliminar un bloque elimina sus lecciones.
    - Estructura de dos niveles: Formación → Bloques → Lecciones.
    - El bloque admite cualquier nombre («Módulo 1», «Nivel 1 — Fundamentos»).
    - Los subtítulos internos de una lección van en su descripción.
+   - Fuera de HU-02: mover lecciones entre bloques y editar o borrar la formación.
+   - Criterios de aceptación completos: [KAN-2](https://technanobig.atlassian.net/browse/KAN-2).
    - Una maestría o un doctorado se pueden registrar, pero el MVP no modela jerarquías académicas adicionales (semestre → asignatura → unidad).
 
 3. **Marcar lecciones y consultar el avance** (HU-03)
@@ -125,7 +131,7 @@ Enfoque propuesto:
 
 ### **1.3. Diseño y experiencia de usuario:**
 
-La interfaz de HU-01 («Mis formaciones» y «Añadir formación») está implementada. [POR COMPLETAR: capturas o vídeo del flujo]
+La interfaz de HU-01 («Mis formaciones» y «Añadir formación») está implementada. HU-02 añade el detalle de formación (`/formations/:formationId`) con el temario editable: está implementada, probada con pruebas automáticas, comprobada manualmente por el usuario el 2026-12-26 (alcance exacto en la sección 2.6) y aprobada por el usuario el mismo día. [POR COMPLETAR: capturas o vídeo del flujo]
 
 **Recorrido previsto [Acordado]:**
 
@@ -147,11 +153,11 @@ flowchart LR
 
 - **Mis formaciones**: listado con nombre, tipo, institución o plataforma, avance y acceso a la URL original. Muestra un estado vacío con la acción «Añadir formación».
 - **Añadir formación**: formulario con validación en línea de los campos obligatorios.
-- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias.
+- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; el avance y la próxima lección llegan con HU-03 y las sugerencias con HU-04.
 
 ### **1.4. Instrucciones de instalación:**
 
-Estado: están creados el scaffolding, el entorno de base de datos y HU-01: el backend (modelo `Formation`, su migración, `POST /formations` y `GET /formations`) y el frontend («Mis formaciones» en `/` y «Añadir formación» en `/formations/new`). No hay datos de ejemplo; la demo local está descrita más abajo. El usuario comprobó el flujo manualmente el 2026-12-03 (sin detalle por punto).
+Estado: están creados el scaffolding, el entorno de base de datos y HU-01: el backend (modelo `Formation`, su migración, `POST /formations` y `GET /formations`) y el frontend («Mis formaciones» en `/` y «Añadir formación» en `/formations/new`). No hay datos de ejemplo; la demo local está descrita más abajo. El usuario comprobó el flujo manualmente el 2026-12-03 (sin detalle por punto). HU-02 añade las tablas `blocks` y `lessons` (migración `create_blocks_and_lessons`: tras actualizar el código, `npx prisma migrate deploy` en cada base y `npx prisma generate`; `make setup` lo hace), las operaciones del temario de la sección 4 y el detalle de formación en `/formations/:formationId`.
 
 **Requisitos**
 
@@ -276,9 +282,22 @@ Recorrido (el estado vacío solo se ve con la base de desarrollo vacía; no la b
 1. En «Mis formaciones», pulsa «Añadir formación».
 2. Pulsa «Guardar» con el formulario vacío: aparecen los errores junto a «Nombre» y «Tipo de formación» y no se envía nada.
 3. Escribe un nombre, elige un tipo del selector (siete opciones en español) y escribe una URL no válida, por ejemplo `example.com`: el error de URL aparece junto al campo.
-4. Corrige la URL a `https://example.com` y guarda. Vuelves a «Mis formaciones» y la formación aparece arriba, con «Sin temario» y su enlace (se abre en una pestaña nueva).
+4. Corrige la URL a `https://example.com` y guarda. Vuelves a «Mis formaciones» y la formación aparece arriba, con su enlace a la formación original (se abre en una pestaña nueva) y su nombre enlazado al detalle. El listado no muestra ningún texto sobre el temario.
 5. Recarga la página (F5): la formación sigue en el listado, porque viene de la API y de PostgreSQL.
 6. Opcional: `curl http://localhost:3001/formations` muestra el mismo registro, y `http://localhost:3001/docs` la documentación OpenAPI.
+
+**Demo local del flujo de HU-02**
+
+Con los dos servidores arrancados y al menos una formación creada:
+
+1. En «Mis formaciones», pulsa el **nombre** de una formación: se abre su detalle (`/formations/<id>`), con el nombre y, si no tiene bloques, el estado vacío con «Añadir bloque».
+2. Pulsa «Añadir bloque», escribe «Módulo 1» y guarda (con el título vacío se indica el campo y no se envía nada). Añade un segundo bloque.
+3. En «Módulo 1», pulsa «Añadir lección»: escribe un título y, si quieres, una descripción en varias líneas. Añade dos lecciones y una en «Módulo 2».
+4. Usa «Subir» y «Bajar» en un bloque y en una lección (el primero no puede subir ni el último bajar) y recarga la página (F5): el orden se conserva.
+5. Edita el título de un bloque y el título y la descripción de una lección.
+6. Elimina una lección y, después, un bloque: ambas acciones piden confirmación, y al cancelar no cambia nada. Eliminar un bloque elimina sus lecciones.
+7. Abre `/formations/00000000-0000-4000-8000-000000000000`: aparece «Formación no encontrada» con un enlace a «Mis formaciones».
+8. Vuelve al listado: ninguna tarjeta muestra texto sobre el temario.
 
 **Guion del vídeo de 2–3 minutos [POR GRABAR: no existe ninguna grabación]**
 
@@ -287,7 +306,7 @@ Recorrido (el estado vacío solo se ve con la base de desarrollo vacía; no la b
 | 0:00–0:20 | Terminal con `docker compose ps` (ambos servicios sanos) y los dos servidores arrancados | Nivelia registra las formaciones que sigues; esta demo es local, de un solo usuario y sin inicio de sesión. |
 | 0:20–0:40 | «Mis formaciones» en `localhost:5173` | La página inicial lista las formaciones que devuelve la API real. |
 | 0:40–1:10 | «Añadir formación» enviado vacío y con una URL inválida | La validación del cliente señala el campo y no envía la petición. |
-| 1:10–1:50 | Formulario completo (nombre, tipo, URL válida) y «Guardar» | La formación se crea mediante `POST /formations` y aparece en el listado con «Sin temario» y su enlace en pestaña nueva. |
+| 1:10–1:50 | Formulario completo (nombre, tipo, URL válida) y «Guardar» | La formación se crea mediante `POST /formations` y aparece en el listado con su enlace en pestaña nueva y su nombre enlazado al detalle. |
 | 1:50–2:20 | Recarga de la página | Tras recargar sigue ahí: está persistida en PostgreSQL. |
 | 2:20–2:45 | Terminal con `curl http://localhost:3001/formations` o `/docs` | La misma información sale de la API documentada con OpenAPI. |
 | 2:45–3:00 | Salida de `npm run test:e2e` (Playwright) en `frontend/` | El flujo «crear, recargar y sigue» también está cubierto por una prueba automática. |
@@ -381,7 +400,8 @@ AI4Devs-finalproject/
 │   │   │       └── dashboard-layout.tsx  # Header, sidebar y vista activa
 │   │   ├── components/ui/            # Componentes compartidos de shadcn/ui
 │   │   ├── features/
-│   │   │   └── formations/           # Listado, formulario, validación y errores (HU-01)
+│   │   │   ├── formations/           # Listado, formulario, validación y errores (HU-01)
+│   │   │   └── syllabus/             # Detalle de formación y temario editable (HU-02)
 │   │   ├── lib/
 │   │   │   └── api/                  # Cliente HTTP, tipos del contrato y ApiError
 │   │   └── main.tsx                  # Arranque de React
@@ -394,7 +414,13 @@ AI4Devs-finalproject/
 │   │   │   ├── formations.controller.ts
 │   │   │   ├── formations.service.ts
 │   │   │   └── formations.module.ts
-│   │   ├── syllabus/                 # HU-02 y HU-03: temario y avance
+│   │   ├── syllabus/                 # HU-02: bloques y lecciones (HU-03 añadirá el avance)
+│   │   │   ├── dto/
+│   │   │   ├── blocks.controller.ts
+│   │   │   ├── lessons.controller.ts
+│   │   │   ├── syllabus.service.ts
+│   │   │   └── syllabus.module.ts
+│   │   ├── common/                   # Texto, *guard* JSON y errores compartidos
 │   │   ├── suggestions/              # HU-04: sugerencias con IA
 │   │   ├── prisma/                   # Módulo y servicio de acceso a datos
 │   │   ├── app.module.ts             # Integra los módulos de NestJS
@@ -413,14 +439,17 @@ AI4Devs-finalproject/
   `features/`. Las rutas y el layout del dashboard viven en `app/`;
   los componentes compartidos y el cliente HTTP tienen su propio espacio.
 - `backend/src/` se organiza por módulos de NestJS. El módulo `formations/`
-  agrupa el controlador HTTP, el servicio y los DTO de entrada. El módulo
-  `prisma/` proporciona el servicio compartido de acceso a datos.
+  agrupa el controlador HTTP, el servicio y los DTO de entrada; `syllabus/`
+  hace lo mismo con los bloques y las lecciones (HU-02), y `common/` reúne lo
+  que comparten. El módulo `prisma/` proporciona el servicio compartido de
+  acceso a datos.
 - `backend/prisma/` contiene el esquema de Prisma y el historial de
   migraciones de PostgreSQL.
 
 El árbol representa la estructura prevista del MVP. Para la Entrega 2,
-se implementará primero HU-01: registrar y listar formaciones. La demo
-local abrirá directamente «Mis formaciones», sin inicio de sesión.
+se implementó primero HU-01: registrar y listar formaciones. HU-02 (temario)
+está implementada. La demo local abre directamente «Mis formaciones», sin
+inicio de sesión.
 ### **2.4. Infraestructura y despliegue**
 
 Nivelia aún no está desplegado. El primer flujo de la Entrega 2 se
@@ -606,6 +635,63 @@ Revisar estos riesgos:
 
 Plan de pruebas del MVP.
 
+**Verificación de HU-02, 2026-12-26 (sobre el árbol de trabajo, sin commits).** Las pruebas del backend y de Playwright se ejecutaron una detrás de otra, con `db-test` levantado y migrado:
+
+| Comando | Dónde | Resultado |
+|---|---|---|
+| `npm run build`, `npm run lint`, `npm run format:check` | `frontend/` | Sin errores |
+| `npm test` (Vitest) | `frontend/` | 508 de 508 (12 archivos) |
+| `npm run test:e2e` (Playwright, Chromium) | `frontend/` | 23 de 23: las 13 de HU-01 y 10 del temario |
+| `npm run lint`, `npm run format:check`, `npx tsc --noEmit -p tsconfig.json` | `backend/` | Sin errores |
+| `npm test` | `backend/` | 283 de 283 (4 suites) |
+| `npm run test:e2e` | `backend/` (`db-test`) | 509 de 509 (15 suites) |
+
+- **Migración** `create_blocks_and_lessons`: aplicada con `prisma migrate deploy` en la base de desarrollo y en la de pruebas (`migrate status`: «up to date»); los cuatro `CHECK` y las dos claves foráneas con `ON DELETE CASCADE` están en el catálogo de ambas bases, y una segunda `migrate dev --create-only` salió vacía (Prisma conserva los `CHECK`).
+- **Compilación del backend:** comprobada en una carpeta temporal (`tsc -p tsconfig.build.json --outDir …`). No se ejecutó `npm run build` porque había servidores de desarrollo abiertos y borra `backend/dist`.
+- **Intermitencia observada:** `new-formation-page.test.tsx` («vuelve al listado… con el foco en el encabezado», de HU-01) falló una vez en nueve ejecuciones de Vitest con la máquina cargada y pasa si se ejecuta sola (parece el límite de 1 s de `waitFor`). No se modificó. Una prueba nueva del temario tenía una carrera parecida con el foco y se corrigió.
+
+**Contraste de los criterios de KAN-2 con la evidencia (automática):**
+
+| Criterio | Backend (Jest e2e) | Vitest | Playwright |
+|---|---|---|---|
+| 1. Entrada al detalle y «no encontrada» | `formations-detail` | `formations-page`, `formation-detail-page` | `syllabus` (crear/reordenar; formación inexistente ×2) y `formations` |
+| 2. Temario vacío con «Añadir bloque» | `formations-detail` (`blocks: []`) | `formation-detail-page` (una sola vez) | `syllabus` (estado vacío) |
+| 3. Añadir bloque | `syllabus-create`, `syllabus-integrity` | `syllabus-editing` | `syllabus` (crear/reordenar, teclado) |
+| 4. Añadir lección | `syllabus-create`, `syllabus-integrity` | `syllabus-editing` | `syllabus` (crear/reordenar) |
+| 5. Editar | `syllabus-edit` | `syllabus-editing` | `syllabus` (editar y recargar) |
+| 6. Reordenar con Subir y Bajar | `syllabus-reorder` (intercambio exacto de posiciones, 409, simultaneidad), `syllabus-races` (mover mientras se borra), `syllabus-integrity` | `syllabus-editing` (extremos, un solo clic, foco) | `syllabus` (crear/reordenar/recargar) |
+| 7. Eliminar un bloque | `syllabus-delete`, `syllabus-integrity` (cascada) | `syllabus-editing` | `syllabus` (eliminar bloque) |
+| 8. Eliminar una lección | `syllabus-delete` | `syllabus-editing` | `syllabus` (eliminar lección) |
+| 9. Título obligatorio | DTO (`syllabus.dto.spec`), `syllabus-create`, `syllabus-edit`, `syllabus-integrity` (`CHECK`) | `validate-syllabus`, `syllabus-editing` | `syllabus` (título vacío) |
+| 10. Solo dos niveles (evidencia por ausencia, parcial) | `syllabus-create`, `syllabus-edit` (campos no previstos, sin operación para anidar) | `syllabus-editing` («dos niveles») | — |
+| 11. Listado sin texto fijo | `formations-detail` (el listado no incluye el temario) | `formations-page` | `formations`, `syllabus` (listado) |
+
+**Cierre de HU-02 (2026-12-26).** El usuario **aprobó HU-02** con la evidencia y las limitaciones documentadas; la aprobación consta en un comentario de KAN-2. KAN-2 y sus subtareas KAN-3 a KAN-6 pasaron por «En revisión» y están en «Completado» en Jira. El cambio de OpenSpec está archivado en `openspec/changes/archive/2026-12-26-hu-02-syllabus/` y sus specs se sincronizaron con `openspec/specs/` (nuevas `syllabus` y `syllabus-ui`; `formation-registry` y `formation-registry-ui` actualizadas); no hay commits.
+
+- **Criterios de KAN-2 contra la evidencia existente.** Los criterios 1 a 9 y 11 tienen evidencia suficiente en la tabla anterior, y se comprobó que todas las pruebas citadas existen. El criterio 6 incluye ahora `syllabus-races` (mover mientras se borra). El criterio 10 tiene evidencia **por ausencia** (no existe ninguna acción ni operación para anidar, y la API rechaza campos no previstos): se considera parcial, porque la ausencia de algo no se puede probar de forma exhaustiva.
+- **Correcciones de la revisión adversarial:** las tres del párrafo siguiente (movimiento y borrado simultáneos, formulario cerrado por un guardado pendiente y foco tras eliminar según D8).
+- **Comprobación manual.** La comprobación manual del usuario fue **anterior** a las correcciones de la revisión adversarial (2026-12-26) y **no se ha repetido** después de ellas. Por tanto, las correcciones se verificaron solo con pruebas automáticas.
+- **Limitaciones documentadas:** la spec `syllabus-ui` no tiene requisitos de teclado ni de accesibilidad; no hay pruebas de uso real con Tab para editar, reordenar ni eliminar; sin lectores de pantalla ni conformidad de accesibilidad declarada; solo Chromium en las pruebas automáticas; el temario de 5 bloques y 20 lecciones y el caso «no encontrada» no se comprobaron manualmente; el límite de 15 s sobre el temario solo se probó en el cliente HTTP; la comparación OpenAPI–README es documental; y el despliegue sigue pendiente.
+
+**Comprobación manual de HU-02, 2026-12-26, hecha por el usuario.** El usuario comprobó manualmente crear, editar y eliminar bloques y lecciones; reordenar y conservar el orden tras recargar; cancelar borrados sin perder datos; y crear solo con teclado. Resultado: todo funcionó (declaración del usuario, sin detalle por punto; no indicó el navegador). **No se comprobó manualmente** un temario de 5 bloques y 20 lecciones ni el caso «no encontrada» (este último solo está cubierto por pruebas automáticas).
+
+**Revisión adversarial y correcciones (2026-12-26).** Una revisión de solo lectura (agente `adversarial-reviewer`) no encontró bloqueantes y señaló dos fallos probables, que se reprodujeron con pruebas de regresión y se corrigieron:
+
+- **Mover mientras se borra.** Borrar no bloquea al padre, así que otra petición podía borrar el elemento o su vecino tras leerlos y el movimiento respondía `500` (el `P2025` de Prisma no se traducía en los movimientos). Ahora responde `404` y la transacción se revierte entera. Pruebas: `backend/test/syllabus-races.e2e-spec.ts` (7). Cuatro simulan el borrado justo tras leer al vecino y devolvían `500` antes de la corrección; las otras tres lanzan peticiones simultáneas reales y pasaban antes y después, porque la ventana es demasiado estrecha para alcanzarla por tiempo natural.
+- **Formulario cerrado por un guardado pendiente.** Con un guardado en curso se podía abrir otro formulario y, al terminar, el editor lo cerraba y se perdía lo escrito. Ahora, con una operación en curso, los controles que abren algo son `aria-disabled` y se ignoran, y terminar una operación solo cierra el formulario que la lanzó si sigue siendo el abierto. Pruebas: 4 nuevas en `syllabus-editing.test.tsx`; se comprobó que fallan al revertir cada parte de la corrección.
+- **Foco tras eliminar (D8).** Iba al encabezado «Temario»; ahora va al encabezado del bloque tras eliminar una lección y al nombre de la formación tras eliminar un bloque, como dice el diseño.
+- **Reejecutado tras los cambios** (sin repetir las suites completas): backend `syllabus-races`, `syllabus-reorder` y `syllabus-delete`, 73 de 73; contrato OpenAPI–README, 4 de 4; Vitest de `features/syllabus`, 129 de 129; Playwright `syllabus.spec.ts`, 10 de 10; build, lint, `format:check` y `tsc` sin errores. Los totales de la tabla anterior son los de la ejecución completa previa a estas correcciones (desde entonces, 7 pruebas e2e del backend y 4 de Vitest más).
+- **Alcance de la comparación OpenAPI–README.** `openapi.e2e-spec.ts` detecta desalineación documental entre el documento generado y README §4. No verifica las respuestas reales: README §4 se generó a partir de ese mismo documento y la prueba no compara descripciones ni ejemplos. Las respuestas reales las comprueban las pruebas de comportamiento.
+
+**Teclado y foco en el temario (HU-02): lo probado y sus límites.** No se ha ampliado ningún requisito: la spec `syllabus-ui` no contiene requisitos de teclado ni de accesibilidad (el único es el de HU-01 sobre el alta de formaciones).
+
+- *Probado en Vitest (jsdom), como propiedades del DOM:* nombres accesibles de Subir, Bajar, Editar, Eliminar y Añadir lección; `disabled` en los extremos y `aria-disabled` con una operación en curso; `aria-invalid` y `aria-describedby` en los errores de campo; `role` de alerta, estado y grupo en avisos y confirmaciones; y foco simulado con `toHaveFocus` (al abrir y cerrar formularios, tras mover, tras eliminar y en «Cancelar» de las confirmaciones).
+- *Probado en Playwright (Chromium):* un caso, el alta de un bloque con teclado (foco programático en el botón, Intro, escribir, Intro y comprobar el foco).
+- *Comprobación manual del usuario:* crear solo con teclado, sin detalle por punto.
+- *Límites:* no hay pruebas de uso real con Tab y Mayús+Tab para editar, reordenar ni eliminar, ni para las lecciones; no se verificó con lectores de pantalla; no se declara conformidad de accesibilidad; y solo se probó en Chromium.
+
+**Sin comprobar o pendiente (HU-02):** lectores de pantalla y navegadores distintos de Chromium en las pruebas automáticas; el límite de espera de 15 s sobre las operaciones del temario (solo comprobado en el cliente HTTP, no en la interfaz); los requisitos de teclado y accesibilidad de HU-01 no están extendidos por escrito al temario; y el despliegue. La aprobación del usuario se dio con estas limitaciones a la vista.
+
 **Verificación de NIV-7, 2026-12-03 (sobre el árbol de trabajo, con los cambios de NIV-6 ya commiteados):**
 
 | Comando | Dónde | Resultado |
@@ -724,7 +810,7 @@ Representa una formación del usuario. Solo `name` y `type` son obligatorios **[
 
 **Longitudes en la base de datos.** `VARCHAR(n)` nunca almacena más de `n` caracteres. En una escritura SQL directa, si el exceso está formado solo por espacios finales (U+0020), PostgreSQL trunca el texto a `n` sin error; cualquier otro exceso rechaza la escritura. La API no depende de ese comportamiento: recorta y valida las longitudes antes de escribir (sección 4).
 
-Relación: una formación tiene de 0 a N bloques (1:N). Si no tiene bloques ni lecciones, la formación es válida y se muestra «Sin temario».
+Relación: una formación tiene de 0 a N bloques (1:N). Si no tiene bloques ni lecciones, la formación es válida. «Mis formaciones» no muestra ningún indicador del temario ([KAN-2](https://technanobig.atlassian.net/browse/KAN-2), criterio 11); su detalle muestra el estado vacío con «Añadir bloque», y HU-03 mostrará «Sin temario» en lugar del porcentaje de avance.
 
 **Enum `FormationType`:**
 
@@ -741,6 +827,8 @@ Relación: una formación tiene de 0 a N bloques (1:N). Si no tiene bloques ni l
 > La categoría temática y la institución o plataforma son texto libre en el MVP **[Propuesta]**. Convertirlas en catálogos o en entidades propias queda para una evolución futura.
 
 #### Block (tabla `blocks`)
+
+**Implementado en HU-02** (migración `create_blocks_and_lessons`, con `CHECK` de título no vacío y de posición ≥ 0).
 
 Agrupa las lecciones de una formación (por ejemplo, «Módulo 1» o «Nivel 1 — Fundamentos»).
 
@@ -766,7 +854,7 @@ Unidad mínima del temario. Es lo que se marca como completado.
 | `title` / `title` | VARCHAR(200) | NOT NULL, 1–200 caracteres | Título de la lección. |
 | `description` / `description` | TEXT | NULL | Detalle y subtítulos internos de la lección. |
 | `position` / `position` | INTEGER | NOT NULL, ≥ 0, UNIQUE (`block_id`, `position`) | Orden dentro del bloque. |
-| `completedAt` / `completed_at` | TIMESTAMPTZ | NULL | Fecha en que se marcó como completada; `NULL` = pendiente. |
+| `completedAt` / `completed_at` | TIMESTAMPTZ | NULL | Fecha en que se marcó como completada; `NULL` = pendiente. **No existe todavía**: la añadirá la migración de HU-03 (HU-02 no la usa y la API la rechaza como campo no previsto). |
 | `createdAt` / `created_at` | TIMESTAMPTZ | NOT NULL | Fecha de alta. |
 | `updatedAt` / `updated_at` | TIMESTAMPTZ | NOT NULL | Última modificación. |
 
@@ -792,7 +880,7 @@ Relación: N:1 con Block. La relación con Formation es indirecta, a través del
 
 ## 4. Especificación de la API
 
-**[Acordado]** API REST documentada con OpenAPI. Los dos endpoints siguientes son **el contrato del primer flujo de la Entrega 2** (HU-01): crear una formación y listarla. Los endpoints de temario (HU-02), avance (HU-03) y sugerencias (HU-04) se especificarán más adelante. [POR COMPLETAR]
+**[Acordado]** API REST documentada con OpenAPI. El contrato incluye los endpoints de formaciones (HU-01: crear y listar) y los del temario (HU-02: consultar una formación con su temario, y crear, editar, reordenar y eliminar bloques y lecciones). Los endpoints de avance (HU-03) y sugerencias (HU-04) se especificarán más adelante. [POR COMPLETAR]
 
 **Correspondencia de nombres.** Los campos JSON de la API coinciden con los campos del modelo Prisma `Formation` (sección 3.2): `id`, `name`, `type`, `category`, `institution`, `url`, `createdAt`, `updatedAt`. Solo cambia la columna física en snake_case.
 
@@ -815,13 +903,38 @@ Se recortan los espacios iniciales y finales solo de los valores de tipo string.
 
 Un campo opcional omitido, `null` o vacío tras recortar se devuelve como `null` en el recurso creado.
 
+**Temario (HU-02) [Acordado].** Las operaciones usan el identificador del elemento en la ruta; el temario de una formación se lee con `GET /formations/{formationId}`. El listado `GET /formations` no incluye el temario.
+
+| Operación | Método y ruta | Cuerpo | Éxito |
+|---|---|---|---|
+| Consultar una formación con su temario | `GET /formations/{formationId}` | — | `200` |
+| Añadir un bloque | `POST /formations/{formationId}/blocks` | `{ title }` | `201` con el bloque |
+| Editar un bloque | `PATCH /blocks/{blockId}` | `{ title }` | `200` con el bloque |
+| Eliminar un bloque (y sus lecciones) | `DELETE /blocks/{blockId}` | — | `204` |
+| Subir o bajar un bloque | `POST /blocks/{blockId}/move` | `{ direction }` | `204` |
+| Añadir una lección | `POST /blocks/{blockId}/lessons` | `{ title, description? }` | `201` con la lección |
+| Editar una lección | `PATCH /lessons/{lessonId}` | `{ title, description? }` | `200` con la lección |
+| Eliminar una lección | `DELETE /lessons/{lessonId}` | — | `204` |
+| Subir o bajar una lección | `POST /lessons/{lessonId}/move` | `{ direction }` | `204` |
+
+- **Respuestas.** Un bloque es `{ id, title, lessons }` y una lección, `{ id, title, description }`, siempre en el orden del temario. La API no expone la posición ni las fechas del temario.
+- **Título** (de bloque y de lección): obligatorio; se recorta; 1–200 caracteres Unicode. Vacío, solo espacios, ausente, `null` o de otro tipo se rechaza con `400`. También se exige al editar una lección.
+- **Descripción de una lección**: opcional; se recorta; sin longitud máxima propia (la limita el tamaño del cuerpo). Omitida, `null`, `""` o solo espacios se guarda como `null`. Al editar, una descripción omitida conserva su valor y `null` o vacía la borra.
+- **Texto.** Las mismas reglas que en las formaciones: un valor que no sea texto se rechaza sin convertirlo, y U+0000 o un carácter suplente suelto se rechazan con `400`.
+- **Cuerpo.** Solo `application/json` (otro tipo, `415`); un campo no previsto se rechaza con `400` (también `id`, `position` o `completedAt`); el límite es de 102400 bytes (`413`).
+- **Orden.** Lo decide el servidor: un bloque o una lección nueva queda al final. Subir o bajar intercambia el elemento con su vecino, siempre dentro de su formación (bloques) o de su bloque (lecciones); una lección nunca cambia de bloque. Subir el primero o bajar el último responde `409` y no cambia nada.
+- **Identificadores.** Un identificador sin elemento, o con un formato que no es de UUID, responde `404`.
+- **Eliminar.** Borrar un bloque borra todas sus lecciones; borrar una lección no toca el resto del bloque.
+- **Simultaneidad.** Las operaciones que añaden o mueven elementos del mismo padre se serializan: dos peticiones a la vez no producen posiciones repetidas. Si otra petición elimina el elemento o su vecino mientras se mueve, el movimiento responde `404` y no cambia nada.
+- **Decisiones aceptadas por el usuario (2026-12-26).** Un identificador no válido responde `404`, igual que uno inexistente; subir o bajar fuera de los extremos responde `409`; la descripción de una lección no tiene máximo propio (solo el del cuerpo); y el temario reutiliza las reglas de texto y el límite de espera de 15 s de HU-01.
+
 ```yaml
 openapi: 3.0.3
 info:
   title: Nivelia API
   version: 0.1.0
   description: >
-    Contrato del primer flujo de la Entrega 2 (HU-01): crear y listar formaciones.
+    Contrato de las formaciones (HU-01) y de su temario de bloques y lecciones (HU-02).
 paths:
   /formations:
     post:
@@ -936,6 +1049,352 @@ paths:
                   updatedAt: '2026-11-16T10:00:00.000Z'
         '500':
           $ref: '#/components/responses/InternalError'
+  /formations/{formationId}:
+    get:
+      description: >-
+        Devuelve la formación con sus bloques en orden y, en cada bloque, sus lecciones en orden.
+        `blocks` es `[]` si no tiene temario. Un identificador sin formación, o con formato no válido,
+        responde 404.
+      operationId: getFormation
+      parameters:
+        - name: formationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          description: La formación con su temario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormationDetail'
+              example:
+                id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b00
+                name: AI4Devs
+                type: SPECIALIZED_PROGRAM
+                category: IA
+                institution: LIDR
+                url: null
+                createdAt: '2026-11-16T10:00:00.000Z'
+                updatedAt: '2026-11-16T10:00:00.000Z'
+                blocks:
+                  - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b01
+                    title: Módulo 1
+                    lessons:
+                      - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b02
+                        title: Introducción a los prompts
+                        description: |-
+                          Qué es un prompt
+                          Buenas prácticas
+                      - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b03
+                        title: Ejercicio guiado
+                        description: null
+                  - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b04
+                    title: Módulo 2
+                    lessons: []
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Consultar una formación con su temario
+      tags:
+        - Formations
+  /formations/{formationId}/blocks:
+    post:
+      description: >-
+        Crea un bloque al final de los bloques de la formación, con o sin temario previo. Se crea sin
+        lecciones.
+      operationId: createBlock
+      parameters:
+        - name: formationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBlockRequest'
+      responses:
+        '201':
+          description: Bloque creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Block'
+              example:
+                id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b01
+                title: Módulo 1
+                lessons: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Añadir un bloque al temario de una formación
+      tags:
+        - Syllabus
+  /blocks/{blockId}:
+    patch:
+      description: No cambia la posición del bloque ni sus lecciones.
+      operationId: updateBlock
+      parameters:
+        - name: blockId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBlockRequest'
+      responses:
+        '200':
+          description: Bloque actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Block'
+              example:
+                id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b01
+                title: Módulo 1
+                lessons:
+                  - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b02
+                    title: Introducción a los prompts
+                    description: |-
+                      Qué es un prompt
+                      Buenas prácticas
+                  - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b03
+                    title: Ejercicio guiado
+                    description: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Editar el título de un bloque
+      tags:
+        - Syllabus
+    delete:
+      description: Elimina el bloque y todas sus lecciones. Los demás bloques conservan su orden relativo.
+      operationId: deleteBlock
+      parameters:
+        - name: blockId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '204':
+          description: Bloque eliminado.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Eliminar un bloque
+      tags:
+        - Syllabus
+  /blocks/{blockId}/move:
+    post:
+      description: >-
+        Lo intercambia con su vecino. Subir el primero o bajar el último responde 409 sin cambiar
+        nada.
+      operationId: moveBlock
+      parameters:
+        - name: blockId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        '204':
+          description: Bloque movido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Subir o bajar un bloque una posición
+      tags:
+        - Syllabus
+  /blocks/{blockId}/lessons:
+    post:
+      description: Crea la lección al final de las lecciones del bloque. `description` es opcional.
+      operationId: createLesson
+      parameters:
+        - name: blockId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLessonRequest'
+      responses:
+        '201':
+          description: Lección creada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+              example:
+                id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b02
+                title: Introducción a los prompts
+                description: |-
+                  Qué es un prompt
+                  Buenas prácticas
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Añadir una lección a un bloque
+      tags:
+        - Syllabus
+  /lessons/{lessonId}:
+    patch:
+      description: >-
+        `title` es obligatorio. Una `description` omitida conserva su valor; vacía o `null` la borra.
+        No cambia su posición ni su bloque.
+      operationId: updateLesson
+      parameters:
+        - name: lessonId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonRequest'
+      responses:
+        '200':
+          description: Lección actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+              example:
+                id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b02
+                title: Introducción a los prompts
+                description: |-
+                  Qué es un prompt
+                  Buenas prácticas
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Editar el título y la descripción de una lección
+      tags:
+        - Syllabus
+    delete:
+      description: Elimina solo esa lección. Su bloque y las demás lecciones no cambian.
+      operationId: deleteLesson
+      parameters:
+        - name: lessonId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '204':
+          description: Lección eliminada.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Eliminar una lección
+      tags:
+        - Syllabus
+  /lessons/{lessonId}/move:
+    post:
+      description: >-
+        La intercambia con su vecina dentro del bloque; nunca cambia de bloque. Subir la primera o
+        bajar la última responde 409 sin cambiar nada.
+      operationId: moveLesson
+      parameters:
+        - name: lessonId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        '204':
+          description: Lección movida.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Subir o bajar una lección una posición
+      tags:
+        - Syllabus
 components:
   schemas:
     FormationType:
@@ -1010,6 +1469,156 @@ components:
         updatedAt:
           type: string
           format: date-time
+    Lesson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required:
+        - id
+        - title
+        - description
+    Block:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lesson'
+      required:
+        - id
+        - title
+        - lessons
+    FormationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/FormationType'
+        category:
+          type: string
+          nullable: true
+        institution:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
+      required:
+        - id
+        - name
+        - type
+        - category
+        - institution
+        - url
+        - createdAt
+        - updatedAt
+        - blocks
+    CreateBlockRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+          description: >-
+            Se recortan los espacios iniciales y finales; la longitud se comprueba tras recortar. Vacío
+            o solo espacios → 400.
+      required:
+        - title
+      additionalProperties: false
+    UpdateBlockRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+          description: >-
+            Se recortan los espacios iniciales y finales; la longitud se comprueba tras recortar. Vacío
+            o solo espacios → 400.
+      required:
+        - title
+      additionalProperties: false
+    CreateLessonRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+          description: >-
+            Se recortan los espacios iniciales y finales; la longitud se comprueba tras recortar. Vacío
+            o solo espacios → 400.
+        description:
+          type: string
+          nullable: true
+          description: >-
+            Se recorta. Omitida, `null`, `""` o solo espacios se guarda como `null`; al editar, omitida
+            conserva el valor actual.
+      required:
+        - title
+      additionalProperties: false
+    UpdateLessonRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: \S
+          description: >-
+            Se recortan los espacios iniciales y finales; la longitud se comprueba tras recortar. Vacío
+            o solo espacios → 400.
+        description:
+          type: string
+          nullable: true
+          description: >-
+            Se recorta. Omitida, `null`, `""` o solo espacios se guarda como `null`; al editar, omitida
+            conserva el valor actual.
+      required:
+        - title
+      additionalProperties: false
+    MoveRequest:
+      type: object
+      properties:
+        direction:
+          type: string
+          enum:
+            - UP
+            - DOWN
+          description: UP sube una posición y DOWN la baja, intercambiando con su vecino.
+      required:
+        - direction
+      additionalProperties: false
     ErrorResponse:
       type: object
       required: [statusCode, message]
@@ -1034,6 +1643,62 @@ components:
           example:
             statusCode: 500
             message: Internal server error
+    BadRequest:
+      description: >-
+        Datos inválidos: falta `title`, queda vacío tras recortar, supera 200 caracteres o no es texto;
+        `description` o `direction` no válidos; un texto contiene U+0000 o un carácter suplente suelto;
+        se envía un campo no permitido o el cuerpo no es un objeto JSON válido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 400
+            message:
+              - title should not be empty
+            error: Bad Request
+    NotFound:
+      description: El elemento indicado no existe. Un identificador con formato no válido se trata igual.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 404
+            message: Formation not found
+            error: Not Found
+    Conflict:
+      description: >-
+        No se puede mover el elemento más allá de un extremo (subir el primero o bajar el último). No
+        cambia nada.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 409
+            message: Block is already the first one
+            error: Conflict
+    PayloadTooLarge:
+      description: El cuerpo supera 102400 bytes (100 KiB), ya descomprimido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 413
+            message: request entity too large
+    UnsupportedMediaType:
+      description: >-
+        `Content-Type` ausente o distinto de `application/json`, o codificación de caracteres no
+        admitida.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 415
+            message: Unsupported Media Type
 ```
 
 > La URL de los ejemplos (`https://example.com/...`) es ilustrativa. En local, el servidor base es `http://localhost:3001` (puerto configurable con `PORT`), y el backend publica este contrato en `/docs` y `/docs-json`. El servidor de un despliegue se definirá más adelante. [POR COMPLETAR]
@@ -1056,8 +1721,8 @@ Criterios de aceptación:
 4. **Dado que** dejo vacío el nombre o el tipo, **cuando** intento guardar, **entonces** no se crea la formación y se indica qué campo falta.
 5. **Dado que** escribo una URL que no empieza por `http://` o `https://`, **cuando** intento guardar, **entonces** se muestra un error de formato y no se crea la formación.
 6. El selector de tipo ofrece exactamente: Curso, Programa especializado, Diplomado, Maestría, Doctorado, Ruta de autoestudio y Otro.
-7. **Dado que** una formación tiene URL, **cuando** pulso su enlace, **entonces** la formación original se abre en una pestaña nueva. Si no tiene URL, no se muestra enlace.
-8. **Dado que** una formación no tiene temario, **cuando** la veo en el listado, **entonces** muestra «Sin temario».
+7. **Dado que** una formación tiene URL, **cuando** pulso el enlace a la formación original, **entonces** la formación original se abre en una pestaña nueva. (El nombre de la formación enlaza al detalle, ver HU-02.) Si no tiene URL, no se muestra enlace.
+8. **[Sustituido por HU-02, KAN-2 criterio 11]** Antes de HU-02, una formación sin temario mostraba «Sin temario» en el listado. Ahora las tarjetas de «Mis formaciones» no muestran ningún texto ni indicador sobre el temario.
 9. **Dado que** no tengo formaciones, **cuando** abro «Mis formaciones», **entonces** veo un estado vacío con la acción «Añadir formación».
 
 **Historia de Usuario 2 — HU-02: Organizar el temario**
@@ -1066,15 +1731,23 @@ Criterios de aceptación:
 > **quiero** organizar su temario en bloques y lecciones,
 > **para** tener una estructura que pueda seguir aunque la plataforma original no la muestre o la haya creado por mi cuenta.
 
+> **Fuente.** Criterios de [KAN-2](https://technanobig.atlassian.net/browse/KAN-2) (2026-12-21); sustituyen a los siete de la Entrega 1. Estado a 2026-12-26: implementada, probada con pruebas automáticas y comprobada manualmente por el usuario (alcance en la sección 2.6); **aprobada por el usuario el 2026-12-26** con la evidencia y las limitaciones documentadas.
+
 Criterios de aceptación:
 
-1. **Dado que** tengo una formación sin temario, **cuando** abro su detalle, **entonces** puedo añadir un bloque con un título libre (por ejemplo, «Módulo 1» o «Nivel 1 — Fundamentos»).
-2. **Dado que** existe un bloque, **cuando** añado una lección con título y, opcionalmente, una descripción, **entonces** la lección aparece dentro de ese bloque al final del orden actual.
-3. Puedo editar el título de un bloque y el título y la descripción de una lección.
-4. Puedo cambiar el orden de los bloques dentro de la formación y de las lecciones dentro de su bloque, y el nuevo orden se mantiene al recargar la página.
-5. **Dado que** elimino un bloque, **cuando** confirmo la acción, **entonces** se eliminan también sus lecciones.
-6. Un bloque o una lección no se pueden guardar con el título vacío.
-7. El temario solo admite dos niveles (bloque → lección); los subtítulos internos se escriben en la descripción de la lección.
+1. **Entrada al detalle.** En «Mis formaciones», el nombre de cada formación es un enlace. Al pulsarlo se abre el detalle, con el nombre y el temario. El enlace externo a la URL de la formación sigue siendo independiente. Si la formación no existe, se muestra un mensaje de «no encontrada» con un camino de vuelta al listado.
+2. **Temario vacío.** Si la formación no tiene bloques, el detalle muestra un estado vacío con la acción «Añadir bloque».
+3. **Añadir bloque.** Con o sin temario previo, puedo añadir un bloque con un título libre. El bloque aparece al final del orden actual y sigue ahí tras recargar.
+4. **Añadir lección.** Puedo añadir a un bloque una lección con título y, opcionalmente, una descripción. Aparece al final de ese bloque y sigue ahí tras recargar.
+5. **Editar.** Puedo editar el título de un bloque y el título y la descripción de una lección. El cambio se ve tras recargar.
+6. **Reordenar.** Cada bloque, y cada lección dentro de su bloque, tiene las acciones Subir y Bajar. El primer elemento no puede subir y el último no puede bajar. El nuevo orden se mantiene al recargar.
+7. **Eliminar un bloque.** Al eliminar un bloque, la aplicación pide confirmación. Si confirmo, desaparecen el bloque y todas sus lecciones. Si cancelo, no cambia nada.
+8. **Eliminar una lección.** Al eliminar una lección, la aplicación pide confirmación. Si confirmo, se elimina solo esa lección y el resto del bloque y del temario queda igual. Si cancelo, no cambia nada.
+9. **Título obligatorio.** No se puede guardar un bloque ni una lección con el título vacío o solo con espacios. Se indica qué campo falla. El máximo es de 200 caracteres.
+10. **Solo dos niveles.** No existe forma de anidar bloques ni lecciones. Los subtítulos internos se escriben en la descripción de la lección.
+11. **Listado sin texto fijo.** En «Mis formaciones», las tarjetas dejan de mostrar el texto fijo «Sin temario». Si una formación no tiene bloques, su detalle muestra el estado vacío con la acción «Añadir bloque».
+
+Queda fuera de HU-02: mover lecciones entre bloques, editar o borrar la formación, el avance (HU-03), las sugerencias (HU-04) y pegar un índice en texto.
 
 **Historia de Usuario 3 — HU-03: Marcar lecciones y consultar el avance**
 
@@ -1133,7 +1806,7 @@ Los tres tickets implementan **HU-01** y forman el primer flujo de la Entrega 2.
 5. **Frontend — Ticket 3.** Formulario «Añadir formación» y listado «Mis formaciones».
 6. **[Tarea de cierre] Verificación y documentación.** Ejecutar las pruebas de la sección 2.6 y comprobar el flujo completo «crear → recargar → sigue en el listado»; contrastar lo implementado con las especificaciones revisadas; registrar qué se ejecutó y su resultado; completar las instrucciones de instalación (sección 1.4) y actualizar el registro de IA (`prompts.md`).
 
-Esta sección describe el plan de trabajo. Los estados, responsables, prioridades y dependencias operativas de los tickets y las tareas se gestionan en Jira (proyecto Nivelia, clave `NIV`) y se consultan allí; este documento no los replica.
+Esta sección describe el plan de trabajo de HU-01. HU-02 se gestiona en Jira (proyecto `KAN`, historia KAN-2 con las subtareas KAN-3 a KAN-6) y su detalle está en `openspec/changes/archive/2026-12-26-hu-02-syllabus/` (propuesta, especificación, diseño y tareas). Los estados, responsables, prioridades y dependencias operativas de los tickets y las tareas se gestionan en Jira (proyecto Nivelia, clave `NIV`) y se consultan allí; este documento no los replica.
 
 **Ticket 1 — [Base de datos] Crear el modelo `Formation` y la migración de `formations`**
 
@@ -1187,7 +1860,7 @@ Esta sección describe el plan de trabajo. Los estados, responsables, prioridade
 - **Dependencias:** Ticket 2 (o un mock del contrato de la sección 4 para avanzar en paralelo); proyecto Vite con Tailwind CSS 4 y shadcn/ui configurado.
 - **Tareas:**
   1. Crear un cliente HTTP con `createFormation` y `listFormations`, y los tipos TypeScript derivados del contrato.
-  2. Vista «Mis formaciones»: carga `GET /formations`; muestra nombre, tipo (etiqueta en español), institución o plataforma, categoría, «Sin temario» y un enlace a la URL si existe (pestaña nueva, `rel="noopener noreferrer"`); estado de carga, estado vacío y estado de error.
+  2. Vista «Mis formaciones»: carga `GET /formations`; muestra nombre, tipo (etiqueta en español), institución o plataforma, categoría, «Sin temario» (HU-02 lo retiró: ya no hay texto sobre el temario y el nombre enlaza al detalle) y un enlace a la URL si existe (pestaña nueva, `rel="noopener noreferrer"`); estado de carga, estado vacío y estado de error.
   3. Formulario «Añadir formación» con componentes de shadcn/ui: Nombre, Tipo de formación (selector con los siete valores), Categoría temática, Institución o plataforma y URL; validación en el cliente coherente con la sección 4.
   4. Al guardar: deshabilitar el botón mientras se envía, mostrar los errores `400` junto a cada campo, y en caso de éxito cerrar o limpiar el formulario y actualizar el listado.
   5. Prueba de extremo a extremo del flujo completo.

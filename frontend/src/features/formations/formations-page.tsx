@@ -23,7 +23,14 @@ function FormationItem({ formation }: { formation: Formation }) {
   return (
     <li className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-medium">{formation.name}</h2>
+        <h2 className="text-lg font-medium">
+          <Link
+            className="underline-offset-4 hover:underline"
+            to={`/formations/${encodeURIComponent(formation.id)}`}
+          >
+            {formation.name}
+          </Link>
+        </h2>
         <span className="rounded-full border px-2 py-0.5 text-xs">
           {FORMATION_TYPE_LABELS[formation.type]}
         </span>
@@ -42,7 +49,6 @@ function FormationItem({ formation }: { formation: Formation }) {
           </div>
         )}
       </dl>
-      <p className="text-muted-foreground text-sm">Sin temario</p>
       {formation.url && HTTP_URL.test(formation.url) && (
         <a
           className="w-fit text-sm underline underline-offset-4"

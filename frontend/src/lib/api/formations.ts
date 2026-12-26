@@ -65,7 +65,7 @@ export function parseFormationList(data: unknown): Formation[] {
   return data.map(parseFormation)
 }
 
-async function readMessages(response: Response): Promise<string[]> {
+export async function readMessages(response: Response): Promise<string[]> {
   try {
     const data: unknown = await response.json()
     const message =

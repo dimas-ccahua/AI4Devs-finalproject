@@ -9,10 +9,11 @@ const REQUEST_SCHEMAS = [
   'CreateLessonRequest',
   'UpdateLessonRequest',
   'MoveRequest',
+  'SetCompletionRequest',
 ];
 
 // Esquemas con el campo `type` de formación.
-const FORMATION_SCHEMAS = ['Formation', 'FormationDetail'];
+const FORMATION_SCHEMAS = ['Formation', 'FormationListItem', 'FormationDetail'];
 
 // Ajusta lo que los decoradores no pueden expresar como en README §4.
 function adjustSchemas({ components }: OpenAPIObject): void {
@@ -42,7 +43,7 @@ function createDocument(app: INestApplication): OpenAPIObject {
     .setTitle('Nivelia API')
     .setVersion('0.1.0')
     .setDescription(
-      'Contrato de las formaciones (HU-01) y de su temario de bloques y lecciones (HU-02).',
+      'Contrato de las formaciones (HU-01), de su temario de bloques y lecciones (HU-02) y del avance de sus lecciones (HU-03).',
     )
     .setOpenAPIVersion('3.0.3')
     .build();

@@ -1,7 +1,8 @@
 # PRD del MVP de Nivelia
 
 - **Estado:** borrador para revisión, 2026-12-21. Actualizado el 2026-12-26 con el
-  estado de HU-02 (implementada, comprobada manualmente y aprobada por el usuario).
+  estado de HU-02 (implementada, comprobada manualmente y aprobada por el usuario)
+  y de HU-03 (implementada, comprobada manualmente y aprobada por el usuario).
 - **Base:** [`alcance-mvp.md`](alcance-mvp.md), contrastado con `readme.md`
   (§1, §2.5, §2.6, §3.2 y §5), las specs vigentes de OpenSpec, el estado
   del repositorio y los criterios vigentes de
@@ -91,7 +92,7 @@ solas qué queda fuera del MVP (ver sección 9).
 |---|---|---|
 | Registrar y consultar formaciones | HU-01 | **Implementada** |
 | Organizar el temario | HU-02 | **Implementada**, probada con pruebas automáticas y comprobada manualmente por el usuario (2026-12-26, antes de las últimas correcciones; no se ha repetido); aprobada por el usuario el 2026-12-26 con las limitaciones documentadas; «Completado» en Jira |
-| Seguir el avance | HU-03 | Prevista; sin especificar |
+| Seguir el avance | HU-03 | **Implementada**, probada con pruebas automáticas y comprobada manualmente por el usuario (2026-12-26, sin «Sin temario», recálculo al borrar ni aviso incierto); aprobada por el usuario el 2026-12-26 con las limitaciones documentadas; «Completado» en Jira |
 | Recibir sugerencias de IA | HU-04 | Prevista; sin especificar |
 
 ### 5.1 Registrar y consultar formaciones (HU-01, implementada)
@@ -112,14 +113,15 @@ README.
 Desde el detalle de la formación, al que se llega por su nombre en «Mis
 formaciones», el usuario organiza un temario de dos niveles: bloques y
 lecciones. Puede añadir, editar, eliminar con confirmación y reordenar
-(Subir y Bajar). El detalle de HU-02 muestra el nombre y el temario; el
-avance y las sugerencias llegan con HU-03 y HU-04. Los criterios completos
+(Subir y Bajar). El detalle de HU-02 muestra el nombre y el temario; con HU-03
+muestra también el avance y la próxima lección, y las sugerencias llegan con HU-04. Los criterios completos
 están en KAN-2 y no se repiten aquí.
 
-### 5.3 Seguir el avance (HU-03, prevista)
+### 5.3 Seguir el avance (HU-03, implementada y aprobada)
 
 El usuario marca y desmarca lecciones como completadas y ve el porcentaje de
 avance y la próxima lección pendiente, en «Mis formaciones» y en el detalle.
+Los criterios completos están en KAN-7 y no se repiten aquí.
 
 ### 5.4 Recibir sugerencias de IA (HU-04, prevista)
 
@@ -169,7 +171,7 @@ HU-04 de README §5, son la referencia detallada.
 - **RF-13.** El temario tiene solo dos niveles; los subtítulos internos de
   una lección van en su descripción.
 
-### Avance (HU-03, previstos)
+### Avance (HU-03, implementados y aprobados)
 
 - **RF-14.** El usuario puede marcar una lección como completada y
   desmarcarla; el cambio se mantiene al recargar.
@@ -246,10 +248,10 @@ Los criterios son de funcionamiento: qué se observaría y cómo se comprobaría
 | Crear una formación, recargar y verla en «Mis formaciones» (criterio de terminado de HU-01) | Prueba E2E y comprobación manual | Registrado como cumplido el 2026-12-03 (README §2.6) |
 | Armar un temario de bloques y lecciones, reordenarlo, recargar y ver el mismo orden | E2E con un temario pequeño | Cubierto por pruebas automáticas y comprobado manualmente por el usuario (2026-12-26, sin detalle por punto) |
 | Un temario de 5 bloques y 20 lecciones se organiza sin dificultad | Comprobación manual de ejemplo; no es un límite | Pendiente: el usuario no probó manualmente 5 bloques y 20 lecciones |
-| Con 10 lecciones y 4 completadas, el avance es 40 %; sin lecciones, «Sin temario»; con todas, 100 % sin próxima lección | Pruebas del cálculo y comprobación en pantalla | Pendiente de HU-03 |
+| Con 10 lecciones y 4 completadas, el avance es 40 %; sin lecciones, «Sin temario»; con todas, 100 % sin próxima lección | Pruebas del cálculo y comprobación en pantalla | Cubierto por pruebas automáticas (README §2.6) y comprobado manualmente por el usuario (40 %, 100 %; no probó «Sin temario») |
 | Cada sugerencia cita solo lecciones existentes y completadas | Pruebas con datos conocidos | Pendiente de HU-04 |
 | Sin lecciones completadas no se pide una sugerencia; si la IA falla, hay reintento y nada cambia | Pruebas con la IA simulada y comprobación manual | Pendiente de HU-04 |
-| El usuario retoma una formación desde su próxima lección pendiente sin mirar la plataforma de origen | Demostración guiada del recorrido completo | Pendiente (requiere HU-02 y HU-03) |
+| El usuario retoma una formación desde su próxima lección pendiente sin mirar la plataforma de origen | Demostración guiada del recorrido completo | Pendiente: HU-02 y HU-03 están implementadas; falta la demostración guiada y la revisión manual de HU-03 |
 
 - **[PENDIENTE]** Cómo se juzga que una sugerencia es útil, más allá de que
   cumpla las reglas verificables de arriba.

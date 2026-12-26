@@ -2,7 +2,7 @@ import { ApiError } from './api-error'
 import { getApiBaseUrl, getTimeoutMs } from './config'
 
 interface RequestOptions {
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   // Cancelación del llamador (p. ej. al desmontar la vista). Se relanza como
   // `AbortError`, sin convertirla en `ApiError`.

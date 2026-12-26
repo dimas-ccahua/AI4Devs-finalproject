@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 
 import { PageHeading } from '@/app/page-heading'
 import { Button } from '@/components/ui/button'
+import { ProgressSection } from '@/features/progress/progress-view'
 
 import { SyllabusEditor } from './syllabus-editor'
 import { useFormationDetail } from './use-formation-detail'
@@ -63,7 +64,13 @@ export function FormationDetailPage({ formationId }: { formationId: string }) {
       )}
 
       {state.status === 'success' && (
-        <SyllabusEditor detail={state.detail} refresh={refresh} />
+        <>
+          <ProgressSection
+            progress={state.detail.progress}
+            nextLesson={state.detail.nextLesson}
+          />
+          <SyllabusEditor detail={state.detail} refresh={refresh} />
+        </>
       )}
     </div>
   )

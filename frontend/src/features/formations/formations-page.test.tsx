@@ -22,7 +22,24 @@ const make = (overrides: Partial<Formation> = {}): Formation => ({
   category: null,
   institution: null,
   url: null,
+  // Una formación nueva no tiene lecciones.
+  progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+  nextLesson: null,
   ...overrides,
+})
+
+// El avance de una formación con `total` lecciones y `done` completadas.
+const withProgress = (
+  total: number,
+  done: number,
+  nextLesson: Formation['nextLesson'],
+): Partial<Formation> => ({
+  progress: {
+    totalLessons: total,
+    completedLessons: done,
+    percentage: total === 0 ? null : Math.floor((done * 100) / total),
+  },
+  nextLesson,
 })
 
 const json = (status: number, body: unknown) =>
@@ -99,7 +116,8 @@ describe('listado', () => {
     expect(
       within(item).getByText('Inteligencia artificial'),
     ).toBeInTheDocument()
-    expect(within(item).queryByText(/temario/i)).not.toBeInTheDocument()
+    // Sin lecciones, el avance es «Sin temario».
+    expect(within(item).getByText('Sin temario')).toBeInTheDocument()
   })
 
   it('con solo los obligatorios no hay etiquetas vacías ni «null»', async () => {
@@ -107,30 +125,12 @@ describe('listado', () => {
     renderList()
     const item = await screen.findByRole('listitem')
     expect(within(item).getByText('Curso')).toBeInTheDocument()
-    expect(within(item).queryByText(/temario/i)).not.toBeInTheDocument()
     expect(within(item).queryByText(/Institución/)).not.toBeInTheDocument()
     expect(within(item).queryByText(/Categoría/)).not.toBeInTheDocument()
     expect(item.textContent).not.toMatch(/null|undefined/)
     // El nombre enlaza al detalle, pero no hay enlace a la formación original.
     expect(
       within(item).queryByRole('link', { name: 'Ver formación original' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('la tarjeta no muestra «Sin temario» ni ningún indicador del temario', async () => {
-    respond(() =>
-      json(200, [
-        make({ id: '1', name: 'Una', institution: 'Nivelia', category: 'IA' }),
-        make({ id: '2', name: 'Otra' }),
-      ]),
-    )
-    renderList()
-    await screen.findAllByRole('listitem')
-
-    expect(screen.queryByText(/sin temario/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/temario/i)).not.toBeInTheDocument()
-    expect(
-      screen.queryByText(/bloques?|lecciones?|avance|%/i),
     ).not.toBeInTheDocument()
   })
 
@@ -214,6 +214,176 @@ describe('listado', () => {
     items.forEach((item, i) => {
       expect(within(item).getByText(labels[i])).toBeInTheDocument()
     })
+  })
+})
+
+describe('avance y próxima lección', () => {
+  const hooks = {
+    id: 'l2',
+    title: 'Hooks',
+    blockId: 'b1',
+    blockTitle: 'Fundamentos',
+  }
+
+  it('muestra el porcentaje y la próxima lección con el título de su bloque', async () => {
+    respond(() => json(200, [make(withProgress(3, 1, hooks))]))
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    expect(within(item).getByText('33 %')).toBeInTheDocument()
+    expect(item).toHaveTextContent('Próxima lección: Hooks · Fundamentos')
+    expect(within(item).queryByText('Sin temario')).not.toBeInTheDocument()
+  })
+
+  it('con lecciones y ninguna completada muestra 0 %, no «Sin temario»', async () => {
+    respond(() => json(200, [make(withProgress(4, 0, hooks))]))
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    expect(within(item).getByText('0 %')).toBeInTheDocument()
+    expect(within(item).queryByText('Sin temario')).not.toBeInTheDocument()
+    expect(item).toHaveTextContent('Próxima lección: Hooks')
+  })
+
+  it('completada: 100 % y sin próxima lección', async () => {
+    respond(() => json(200, [make(withProgress(2, 2, null))]))
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    expect(within(item).getByText('100 %')).toBeInTheDocument()
+    expect(item).not.toHaveTextContent(/Próxima lección/)
+  })
+
+  it('sin lecciones: «Sin temario» en lugar de un porcentaje y sin próxima lección', async () => {
+    respond(() => json(200, [make(withProgress(0, 0, null))]))
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    expect(within(item).getByText('Sin temario')).toBeInTheDocument()
+    expect(item).not.toHaveTextContent('%')
+    expect(item).not.toHaveTextContent(/Próxima lección/)
+    expect(item.textContent).not.toMatch(/null|undefined|NaN/)
+  })
+
+  it('cada tarjeta muestra su propio avance, en el orden recibido', async () => {
+    respond(() =>
+      json(200, [
+        make({ id: '1', name: 'Una', ...withProgress(10, 4, hooks) }),
+        make({ id: '2', name: 'Otra', ...withProgress(0, 0, null) }),
+        make({ id: '3', name: 'Tercera', ...withProgress(1, 1, null) }),
+      ]),
+    )
+    renderList()
+    const items = await screen.findAllByRole('listitem')
+
+    expect(items[0]).toHaveTextContent('40 %')
+    expect(items[1]).toHaveTextContent('Sin temario')
+    expect(items[2]).toHaveTextContent('100 %')
+  })
+
+  it('la próxima lección es texto sin enlace propio: el único enlace al detalle es el del nombre', async () => {
+    respond(() =>
+      json(200, [
+        make({ id: 'f-1', name: 'Con avance', ...withProgress(3, 1, hooks) }),
+      ]),
+    )
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    expect(within(item).getAllByRole('link')).toHaveLength(1)
+    expect(
+      within(item).getByRole('link', { name: 'Con avance' }),
+    ).toHaveAttribute('href', '/formations/f-1')
+    expect(
+      within(item).queryByRole('link', { name: /Hooks|Fundamentos/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('el nombre sigue enlazando al detalle y la URL original se abre en pestaña nueva', async () => {
+    respond(() =>
+      json(200, [
+        make({
+          id: 'f-2',
+          name: 'Con URL',
+          url: 'https://example.com/curso',
+          ...withProgress(3, 1, hooks),
+        }),
+      ]),
+    )
+    renderList()
+    const item = await screen.findByRole('listitem')
+
+    expect(within(item).getByRole('link', { name: 'Con URL' })).toHaveAttribute(
+      'href',
+      '/formations/f-2',
+    )
+    const original = within(item).getByRole('link', {
+      name: 'Ver formación original',
+    })
+    expect(original).toHaveAttribute('target', '_blank')
+    expect(original).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(within(item).getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('no hay sugerencias ni otros indicadores del temario', async () => {
+    respond(() => json(200, [make(withProgress(3, 1, hooks))]))
+    renderList()
+    await screen.findByRole('listitem')
+
+    expect(screen.queryByText(/sugerenc/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/bloques?\b/i)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['sin progress', { progress: undefined }],
+    [
+      'progress con porcentaje fuera de rango',
+      {
+        progress: { totalLessons: 1, completedLessons: 1, percentage: 150 },
+      },
+    ],
+    ['sin nextLesson', { nextLesson: undefined }],
+    [
+      'nextLesson sin título de bloque',
+      {
+        nextLesson: { id: 'l', title: 't', blockId: 'b' },
+      },
+    ],
+  ])(
+    'una respuesta con estructura incompatible (%s) es un error con reintento',
+    async (_name, override) => {
+      respond(() =>
+        json(200, [
+          make({ name: 'Buena' }),
+          { ...make({ name: 'Mala' }), ...override },
+        ]),
+      )
+      renderList()
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'Reintentar' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Buena')).not.toBeInTheDocument()
+      expect(screen.queryByText('Mala')).not.toBeInTheDocument()
+      expect(
+        screen.queryByText('Aún no has añadido ninguna formación.'),
+      ).not.toBeInTheDocument()
+    },
+  )
+
+  it('el reintento muestra el avance vigente', async () => {
+    respond(() => json(200, [{ ...make(), progress: null }]))
+    renderList()
+    await screen.findByRole('alert')
+
+    respond(() =>
+      json(200, [make({ name: 'Ya', ...withProgress(2, 1, hooks) })]),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    const item = await screen.findByRole('listitem')
+    expect(item).toHaveTextContent('50 %')
   })
 })
 

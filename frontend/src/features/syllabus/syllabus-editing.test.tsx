@@ -642,8 +642,18 @@ describe('subir y bajar', () => {
     const actions = within(blockItem('Módulo 1'))
       .getAllByRole('button')
       .map((b) => b.textContent)
+    // Además de las acciones de siempre, una lección solo se marca o desmarca
+    // (HU-03); ninguna otra acción cambia su bloque.
     expect(new Set(actions)).toEqual(
-      new Set(['Subir', 'Bajar', 'Editar', 'Eliminar', 'Añadir lección']),
+      new Set([
+        'Subir',
+        'Bajar',
+        'Editar',
+        'Eliminar',
+        'Añadir lección',
+        // El control de marcado de cada lección (texto visible).
+        'Completada',
+      ]),
     )
   })
 

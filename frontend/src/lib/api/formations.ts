@@ -1,5 +1,10 @@
 import { ApiError } from './api-error'
 import { request } from './http'
+import {
+  parseProgressSummary,
+  type NextLesson,
+  type Progress,
+} from './progress'
 
 export const FORMATION_TYPES = [
   'COURSE',
@@ -13,7 +18,8 @@ export const FORMATION_TYPES = [
 
 export type FormationType = (typeof FORMATION_TYPES)[number]
 
-// Solo los campos que usa la interfaz; el resto de la respuesta se ignora.
+// Un elemento del listado: solo los campos que usa la interfaz (el resto de la
+// respuesta se ignora), con el avance y la próxima lección de la formación.
 export interface Formation {
   id: string
   name: string
@@ -21,6 +27,8 @@ export interface Formation {
   category: string | null
   institution: string | null
   url: string | null
+  progress: Progress
+  nextLesson: NextLesson | null
 }
 
 export interface CreateFormationInput {
@@ -38,10 +46,8 @@ function parseFormation(item: unknown): Formation {
   if (typeof item !== 'object' || item === null || Array.isArray(item)) {
     throw new ApiError('invalid')
   }
-  const { id, name, type, category, institution, url } = item as Record<
-    string,
-    unknown
-  >
+  const { id, name, type, category, institution, url, progress, nextLesson } =
+    item as Record<string, unknown>
   if (
     typeof id !== 'string' ||
     typeof name !== 'string' ||
@@ -53,7 +59,15 @@ function parseFormation(item: unknown): Formation {
   ) {
     throw new ApiError('invalid')
   }
-  return { id, name, type: type as FormationType, category, institution, url }
+  return {
+    id,
+    name,
+    type: type as FormationType,
+    category,
+    institution,
+    url,
+    ...parseProgressSummary(progress, nextLesson),
+  }
 }
 
 // Un elemento incompatible invalida todo el listado: nunca se devuelve una

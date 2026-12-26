@@ -11,4 +11,10 @@ export class LessonResponse {
 
   @ApiProperty({ type: 'string', nullable: true })
   description: string | null;
+
+  @ApiProperty({
+    type: 'boolean',
+    description: 'Si la lección está marcada como completada.',
+  })
+  completed: boolean;
 }

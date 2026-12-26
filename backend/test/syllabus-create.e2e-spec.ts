@@ -133,6 +133,7 @@ describe('Alta de bloques y lecciones (e2e)', () => {
         id: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
         title: 'Introducción',
         description: null,
+        completed: false,
       });
     });
 
@@ -203,6 +204,7 @@ describe('Alta de bloques y lecciones (e2e)', () => {
           id: expect.any(String) as string,
           title: 'L1',
           description: 'Detalle',
+          completed: false,
         },
       ]);
     });

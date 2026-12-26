@@ -70,8 +70,8 @@ test.describe('Alta y listado de formaciones', () => {
     await expect(created.getByText('Diplomado')).toBeVisible()
     await expect(created.getByText('Pruebas')).toBeVisible()
     await expect(created.getByText('Nivelia')).toBeVisible()
-    // El listado ya no muestra ningún texto sobre el temario.
-    await expect(created.getByText('Sin temario')).toHaveCount(0)
+    // Una formación nueva no tiene lecciones: su avance es «Sin temario».
+    await expect(created.getByText('Sin temario')).toBeVisible()
 
     // «Atrás» no vuelve al formulario enviado.
     await page.goBack()

@@ -113,6 +113,8 @@ describe('Integridad de las tablas blocks y lessons (e2e)', () => {
           title: 'Introducción',
           description: null,
           position: 0,
+          // HU-03: una lección nueva nace pendiente.
+          completed_at: null,
           created_at: expect.any(Date) as Date,
           updated_at: expect.any(Date) as Date,
         },

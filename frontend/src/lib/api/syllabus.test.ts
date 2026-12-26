@@ -10,18 +10,33 @@ import {
   moveBlock,
   moveLesson,
   parseFormationDetail,
+  setLessonCompleted,
   updateBlock,
   updateLesson,
 } from './syllabus'
 
-const lesson = { id: 'l1', title: 'Introducción', description: null }
+const lesson = {
+  id: 'l1',
+  title: 'Introducción',
+  description: null,
+  completed: false,
+}
 const block = { id: 'b1', title: 'Módulo 1', lessons: [lesson] }
+const progress = { totalLessons: 1, completedLessons: 0, percentage: 0 }
+const nextLesson = {
+  id: 'l1',
+  title: 'Introducción',
+  blockId: 'b1',
+  blockTitle: 'Módulo 1',
+}
 const detail = {
   id: 'f1',
   name: 'AI4Devs',
   type: 'COURSE',
   url: null,
   createdAt: '2026-11-30T10:00:00.000Z',
+  progress,
+  nextLesson,
   blocks: [block],
 }
 
@@ -90,20 +105,68 @@ describe('getFormationDetail', () => {
     )
   })
 
-  it('devuelve el nombre y el temario, ignorando los demás campos', async () => {
+  it('devuelve el nombre, el avance, la próxima lección y el temario, ignorando los demás campos', async () => {
     fetchMock.mockResolvedValue(json(200, detail))
 
     await expect(getFormationDetail('f1')).resolves.toEqual({
       id: 'f1',
       name: 'AI4Devs',
+      progress,
+      nextLesson,
       blocks: [block],
     })
   })
 
+  it('acepta una formación sin lecciones: porcentaje nulo y sin próxima lección', async () => {
+    fetchMock.mockResolvedValue(
+      json(200, {
+        ...detail,
+        progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+        nextLesson: null,
+        blocks: [],
+      }),
+    )
+
+    await expect(getFormationDetail('f1')).resolves.toMatchObject({
+      progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+      nextLesson: null,
+    })
+  })
+
+  it('devuelve el estado completed de cada lección', async () => {
+    fetchMock.mockResolvedValue(
+      json(200, {
+        ...detail,
+        blocks: [
+          {
+            id: 'b1',
+            title: 'M',
+            lessons: [
+              { ...lesson, id: 'a', completed: true },
+              { ...lesson, id: 'b', completed: false },
+            ],
+          },
+        ],
+      }),
+    )
+
+    const result = await getFormationDetail('f1')
+
+    expect(result.blocks[0].lessons.map((l) => l.completed)).toEqual([
+      true,
+      false,
+    ])
+  })
+
   it('conserva el orden de bloques y de lecciones y la descripción', async () => {
     const lessons = [
-      { id: 'l2', title: 'Segunda', description: 'Línea 1\nLínea 2' },
-      { id: 'l1', title: 'Primera', description: null },
+      {
+        id: 'l2',
+        title: 'Segunda',
+        description: 'Línea 1\nLínea 2',
+        completed: true,
+      },
+      { id: 'l1', title: 'Primera', description: null, completed: false },
     ]
     fetchMock.mockResolvedValue(
       json(200, {
@@ -237,8 +300,136 @@ describe('getFormationDetail', () => {
         ],
       },
     ],
+    [
+      'una lección sin completed',
+      {
+        id: 'f1',
+        name: 'a',
+        blocks: [
+          {
+            id: 'b',
+            title: 't',
+            lessons: [{ id: 'l', title: 'x', description: null }],
+          },
+        ],
+      },
+    ],
+    [
+      'completed en texto',
+      {
+        id: 'f1',
+        name: 'a',
+        blocks: [
+          {
+            id: 'b',
+            title: 't',
+            lessons: [
+              { id: 'l', title: 'x', description: null, completed: 'true' },
+            ],
+          },
+        ],
+      },
+    ],
+    [
+      'completed numérico',
+      {
+        id: 'f1',
+        name: 'a',
+        blocks: [
+          {
+            id: 'b',
+            title: 't',
+            lessons: [{ id: 'l', title: 'x', description: null, completed: 1 }],
+          },
+        ],
+      },
+    ],
+    ['sin progress', { ...detail, progress: undefined }],
+    ['progress null', { ...detail, progress: null }],
+    [
+      'progress sin percentage',
+      { ...detail, progress: { totalLessons: 1, completedLessons: 0 } },
+    ],
+    [
+      'percentage fuera de 0 a 100',
+      {
+        ...detail,
+        progress: { totalLessons: 1, completedLessons: 1, percentage: 101 },
+      },
+    ],
+    [
+      'percentage no entero',
+      {
+        ...detail,
+        progress: { totalLessons: 3, completedLessons: 1, percentage: 33.3 },
+      },
+    ],
+    [
+      'recuento negativo',
+      {
+        ...detail,
+        progress: { totalLessons: -1, completedLessons: 0, percentage: null },
+      },
+    ],
+    [
+      'recuento no entero',
+      {
+        ...detail,
+        progress: { totalLessons: 1, completedLessons: 0.5, percentage: 0 },
+      },
+    ],
+    [
+      'más completadas que el total',
+      {
+        ...detail,
+        progress: { totalLessons: 1, completedLessons: 2, percentage: 100 },
+      },
+    ],
+    [
+      'porcentaje incompatible con el cálculo (1 de 3 como 34)',
+      {
+        ...detail,
+        progress: { totalLessons: 3, completedLessons: 1, percentage: 34 },
+      },
+    ],
+    [
+      'porcentaje con total cero',
+      {
+        ...detail,
+        progress: { totalLessons: 0, completedLessons: 0, percentage: 0 },
+        nextLesson: null,
+      },
+    ],
+    [
+      'próxima lección con todas completadas',
+      {
+        ...detail,
+        progress: { totalLessons: 1, completedLessons: 1, percentage: 100 },
+      },
+    ],
+    [
+      'próxima lección sin lecciones',
+      {
+        ...detail,
+        progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+        blocks: [],
+      },
+    ],
+    ['sin nextLesson', { ...detail, nextLesson: undefined }],
+    ['nextLesson texto', { ...detail, nextLesson: 'Introducción' }],
+    [
+      'nextLesson sin blockId',
+      { ...detail, nextLesson: { id: 'l', title: 't', blockTitle: 'B' } },
+    ],
   ])('una respuesta incompatible (%s) es invalid', async (_case, body) => {
-    fetchMock.mockResolvedValue(json(200, body))
+    // Los casos que describen un solo defecto parten de un detalle con avance
+    // válido, para que lo único incorrecto sea lo que se nombra.
+    const isObject = typeof body === 'object' && body !== null
+    const payload =
+      isObject && !Array.isArray(body)
+        ? { progress, nextLesson, ...body }
+        : body
+    fetchMock.mockResolvedValue(json(200, payload))
 
     expect((await failure(getFormationDetail('f1'))).kind).toBe('invalid')
   })
@@ -248,6 +439,8 @@ describe('getFormationDetail', () => {
       parseFormationDetail({
         id: 'f1',
         name: 'a',
+        progress,
+        nextLesson,
         blocks: [block, { id: 'b2', title: 'x', lessons: [{ id: 3 }] }],
       }),
     ).toThrow(ApiError)
@@ -375,6 +568,22 @@ const operations = [
     body: { direction: 'DOWN' },
     success: 204,
   },
+  {
+    name: 'setLessonCompleted (marcar)',
+    call: () => setLessonCompleted('l1', true),
+    method: 'PUT',
+    path: '/lessons/l1/completion',
+    body: { completed: true },
+    success: 200,
+  },
+  {
+    name: 'setLessonCompleted (desmarcar)',
+    call: () => setLessonCompleted('l1', false),
+    method: 'PUT',
+    path: '/lessons/l1/completion',
+    body: { completed: false },
+    success: 200,
+  },
 ]
 
 // 204 no admite cuerpo en `Response`.
@@ -494,7 +703,10 @@ describe.each(operations)('$name', (operation) => {
 
 describe('identificadores en la ruta', () => {
   it('se codifican en todas las operaciones', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(ok(204)))
+    // El marcado responde 200 con la lección; las demás, 204.
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(ok(url.endsWith('/completion') ? 200 : 204)),
+    )
     const id = 'a b/c'
     const encoded = 'a%20b%2Fc'
     const calls = [
@@ -502,6 +714,7 @@ describe('identificadores en la ruta', () => {
       [() => moveBlock(id, 'UP'), `/blocks/${encoded}/move`],
       [() => deleteLesson(id), `/lessons/${encoded}`],
       [() => moveLesson(id, 'UP'), `/lessons/${encoded}/move`],
+      [() => setLessonCompleted(id, true), `/lessons/${encoded}/completion`],
     ] as const
 
     for (const [call, path] of calls) {

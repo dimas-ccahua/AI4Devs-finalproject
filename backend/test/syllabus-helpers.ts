@@ -10,6 +10,7 @@ export interface LessonBody {
   id: string;
   title: string;
   description: string | null;
+  completed: boolean;
 }
 export interface BlockBody {
   id: string;

@@ -22,6 +22,8 @@ const NOT_FOUND_MESSAGE =
   'Ese elemento ya no existe. Se ha vuelto a cargar el temario.'
 const REJECTED_MESSAGE =
   'No se pudo guardar el cambio. Revisa los datos e inténtalo de nuevo.'
+const COMPLETION_REJECTED_MESSAGE =
+  'No se pudo cambiar el estado de la lección. El cambio no se aplicó.'
 const UNEXPECTED_MESSAGE =
   'No se pudo completar la operación por un error inesperado. Inténtalo de nuevo.'
 
@@ -122,4 +124,24 @@ export function toOperationFailure(error: unknown): OperationFailure {
         uncertain: false,
       }
   }
+}
+
+// Marcar o desmarcar una lección. Un `404` se trata como en el resto del
+// temario (avisa y recarga). Cualquier otro `4xx` es un rechazo de la API: el
+// cambio no se aplicó. Un fallo de red, el tiempo límite, cualquier `5xx` u otra
+// respuesta inesperada son un resultado incierto, que no afirma que no se guardó.
+export function toCompletionFailure(error: unknown): OperationFailure {
+  if (
+    error instanceof ApiError &&
+    error.kind === 'rejected' &&
+    error.status !== 404
+  ) {
+    return {
+      fields: {},
+      general: COMPLETION_REJECTED_MESSAGE,
+      stale: false,
+      uncertain: false,
+    }
+  }
+  return toOperationFailure(error)
 }

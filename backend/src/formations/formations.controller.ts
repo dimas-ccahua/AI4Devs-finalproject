@@ -18,8 +18,12 @@ import type { Formation } from '../generated/prisma/client';
 import { CreateFormationDto } from './dto/create-formation.dto';
 import { FormationDetailResponse } from './dto/formation-detail.response';
 import { FormationResponse } from './dto/formation.response';
-import { FormationsService } from './formations.service';
-import type { BlockView } from '../syllabus/syllabus.select';
+import {
+  FormationsService,
+  type FormationDetail,
+  type FormationListItem,
+} from './formations.service';
+import { FormationListItemResponse } from './dto/formation-list-item.response';
 import { CreateFormationRequestGuard } from './guards/create-formation-request.guard';
 
 const internalError = {
@@ -74,14 +78,16 @@ export class FormationsController {
     summary: 'Listar formaciones («Mis formaciones»)',
     description:
       'Devuelve todas las formaciones registradas, ordenadas por `createdAt` ' +
-      'descendente (las más recientes primero). Sin paginación en el MVP.',
+      'descendente (las más recientes primero). Cada elemento incluye su ' +
+      'avance (`progress`) y su próxima lección pendiente (`nextLesson`), ' +
+      'pero no su temario. Sin paginación en el MVP.',
   })
   @ApiOkResponse({
-    type: [FormationResponse],
+    type: [FormationListItemResponse],
     description: 'Listado de formaciones (puede estar vacío).',
   })
   @ApiInternalServerErrorResponse(internalError)
-  findAll(): Promise<Formation[]> {
+  findAll(): Promise<FormationListItem[]> {
     return this.formations.findAll();
   }
 
@@ -90,8 +96,10 @@ export class FormationsController {
     operationId: 'getFormation',
     summary: 'Consultar una formación con su temario',
     description:
-      'Devuelve la formación con sus bloques en orden y, en cada bloque, ' +
-      'sus lecciones en orden. `blocks` es `[]` si no tiene temario. ' +
+      'Devuelve la formación con su avance (`progress`), su próxima lección ' +
+      'pendiente (`nextLesson`) y sus bloques en orden y, en cada bloque, ' +
+      'sus lecciones en orden, con su estado `completed`. `blocks` es `[]` ' +
+      'si no tiene temario. ' +
       'Un identificador sin formación, o con formato no válido, responde 404.',
   })
   @ApiParam({ name: 'formationId', type: 'string', format: 'uuid' })
@@ -103,7 +111,7 @@ export class FormationsController {
   findOne(
     @IdParam('formationId')
     formationId: string,
-  ): Promise<Formation & { blocks: BlockView[] }> {
+  ): Promise<FormationDetail> {
     return this.formations.findOne(formationId);
   }
 }

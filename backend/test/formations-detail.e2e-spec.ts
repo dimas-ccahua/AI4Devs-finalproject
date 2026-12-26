@@ -13,6 +13,8 @@ const FORMATION_FIELDS = [
   'id',
   'institution',
   'name',
+  'nextLesson',
+  'progress',
   'type',
   'updatedAt',
   'url',
@@ -48,7 +50,7 @@ describe('GET /formations/:formationId (e2e)', () => {
       },
     });
 
-  it('responde 200 con los ocho campos y blocks vacío si no hay temario', async () => {
+  it('responde 200 con los ocho campos, el avance y blocks vacío si no hay temario', async () => {
     const { id } = await createFormation();
 
     const response = await get(id).expect(200);
@@ -63,6 +65,8 @@ describe('GET /formations/:formationId (e2e)', () => {
       category: null,
       institution: null,
       url: 'https://example.com',
+      progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+      nextLesson: null,
       blocks: [],
     });
   });
@@ -116,7 +120,7 @@ describe('GET /formations/:formationId (e2e)', () => {
     });
   });
 
-  it('expone solo id, title y lessons en cada bloque, e id, title y description en cada lección', async () => {
+  it('expone solo id, title y lessons en cada bloque, e id, title, description y completed en cada lección', async () => {
     const { id } = await createFormation();
     await prisma.block.create({
       data: {
@@ -137,6 +141,7 @@ describe('GET /formations/:formationId (e2e)', () => {
       'title',
     ]);
     expect(Object.keys(body.blocks[0].lessons[0]).sort()).toEqual([
+      'completed',
       'description',
       'id',
       'title',

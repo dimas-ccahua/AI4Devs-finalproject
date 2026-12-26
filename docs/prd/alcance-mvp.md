@@ -4,10 +4,11 @@ Documento de referencia del alcance. No es el PRD completo: recoge qué
 problema resuelve Nivelia, para quién, qué incluye el MVP y qué queda fuera,
 sin diseño técnico.
 
-- **Fecha:** 2026-12-21. Actualizado el 2026-12-26 con el estado de HU-02.
+- **Fecha:** 2026-12-21. Actualizado el 2026-12-26 con el estado de HU-02 y de HU-03.
 - **Fuentes:** `readme.md` (alcance general, §1, §3.2, §5) y la historia
-  [KAN-2](https://technanobig.atlassian.net/browse/KAN-2) de Jira
-  (delimitación de HU-02; sus 10 criterios no se repiten aquí). Para el estado de HU-01, el README
+  [KAN-2](https://technanobig.atlassian.net/browse/KAN-2) y
+  [KAN-7](https://technanobig.atlassian.net/browse/KAN-7) de Jira
+  (delimitación de HU-02 y de HU-03; sus criterios no se repiten aquí). Para el estado de HU-01, el README
   §2.6 y las specs de `openspec/specs/`.
 - **Etiquetas:** se conservan las del README. **[Acordado]** es una decisión
   tomada; **[Propuesta]** está pendiente de validar; **[Pendiente]** es una
@@ -62,7 +63,7 @@ pruebas que registra README §2.6 (ejecutadas el 2026-12-03). El README
 declara también pendientes de NIV-6, comprobación solo con Chromium, sin
 lectores de pantalla y sin despliegue.
 
-### 4.2 HU-02 implementada y aprobada; HU-03 y HU-04 previstas
+### 4.2 HU-02 y HU-03 implementadas y aprobadas; HU-04 prevista
 
 **HU-02, organizar el temario** (delimitada por KAN-2). **Implementada,
 probada con pruebas automáticas y comprobada manualmente por el usuario el
@@ -84,10 +85,20 @@ subtareas están «Completado» en Jira. Entra:
   descripción de la lección.
 - Títulos obligatorios, de 1 a 200 caracteres.
 
-**HU-03, marcar lecciones y consultar el avance.** Marcar y desmarcar
-lecciones; avance = completadas / total, en porcentaje entero redondeado
-hacia abajo; «Sin temario» si no hay lecciones; próxima lección pendiente
-según el orden; visible en el listado y en el detalle.
+**HU-03, marcar lecciones y consultar el avance** (delimitada por KAN-7).
+**Implementada, probada con pruebas automáticas y comprobada manualmente por
+el usuario (2026-12-26: marcar y desmarcar, próxima lección, persistencia tras
+F5, 100 %, coincidencia entre detalle y listado, y Intro y Espacio; no probó
+«Sin temario», el recálculo al borrar ni el aviso de resultado incierto);
+aprobada por él el 2026-12-26 con las limitaciones documentadas (KAN-7 y sus subtareas están «Completado» en Jira).** Entra: marcar y
+desmarcar lecciones en el detalle (desmarcar sin confirmación); avance =
+completadas / total, en porcentaje entero redondeado hacia abajo; «Sin
+temario» si no hay lecciones (también con solo bloques vacíos); próxima lección
+pendiente según el orden, con el título de su bloque; visible en el listado
+(como texto, sin enlace propio) y en el detalle. Si falla la conexión, se agota
+el tiempo o la API responde con un 5xx, se avisa de que no se sabe si el cambio
+se guardó, sin afirmar que no se guardó. Fuera: fecha de completado visible,
+historial y estadísticas, marcar un bloque entero y sincronizar el progreso.
 
 **HU-04, sugerencias de proyectos con IA.** Hasta tres sugerencias por
 petición, basadas en las lecciones completadas, cada una con las lecciones
@@ -98,9 +109,12 @@ puede reintentar. Las sugerencias no se guardan.
 El cambio de OpenSpec de HU-02 está archivado en
 `openspec/changes/archive/2026-12-26-hu-02-syllabus/` y sincronizado con las specs
 vigentes (`syllabus`, `syllabus-ui`, `formation-registry` y
-`formation-registry-ui`); su contrato está en README §4. Para HU-03 y HU-04 no hay spec ni
-código, y los endpoints de avance y sugerencias no están especificados
-(README §4, «POR COMPLETAR»).
+`formation-registry-ui`); su contrato está en README §4. El cambio de HU-03
+está archivado en `openspec/changes/archive/2026-12-26-hu-03-progress/` y
+sincronizado con las specs vigentes (`progress`, `progress-ui`, `formation-registry`,
+`syllabus`, `syllabus-ui` y `formation-registry-ui`); su contrato también está en
+README §4. Para HU-04 no hay spec ni código, y los endpoints de sugerencias no
+están especificados (README §4, «POR COMPLETAR»).
 
 ## 5. Fuera de alcance
 
@@ -111,7 +125,7 @@ queden fuera del MVP.
 
 | Fuera de HU-02 | Dónde va o en qué estado queda |
 |---|---|
-| Marcar lecciones y calcular el avance | HU-03 |
+| Marcar lecciones y calcular el avance | HU-03 (implementada y aprobada) |
 | Sugerencias con IA | HU-04 |
 | Pegar un índice en texto | Opcional en el README; ver decisiones pendientes |
 | Mover lecciones entre bloques | Sin destino documentado; ver decisiones pendientes |
@@ -155,8 +169,8 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
    los 11 criterios de KAN-2 en lugar de los siete de la Entrega 1, y el
    resumen de README §1.2 coincide con ellos.
 2. **Contenido del detalle. Resuelta.** README §1.3 y §1.2 indican ahora que
-   el detalle se entrega por fases: HU-02 aporta nombre y temario; el avance
-   y la próxima lección llegan con HU-03 y las sugerencias con HU-04.
+   el detalle se entrega por fases: HU-02 aporta nombre y temario; HU-03 (ya
+   implementada) el avance y la próxima lección; las sugerencias llegan con HU-04.
 3. **Instrucciones del repositorio. Resuelta.** `AGENTS.md` identifica `KAN`
    y `final-project-dg` como vigentes para la Entrega Final, conserva `NIV`
    y `feature/entrega-2-dg` como históricos, ya no prohíbe trabajar en el
@@ -165,7 +179,8 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
    criterio 8), §3.2, la demo local y la descripción del Ticket 3 reflejan que
    el listado ya no muestra texto sobre el temario (KAN-2, criterio 11); el
    criterio 7 de HU-01 precisa que se refiere al enlace a la formación
-   original. HU-03 volverá a mostrar «Sin temario» como parte del avance.
+   original. HU-03 volvió a mostrar «Sin temario», ya como estado del avance (no
+   como texto fijo): README §5 (HU-01, criterio 8) y KAN-2 criterio 11 lo recogen.
 
 ### Decisiones pendientes
 

@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/api/api-error'
 
 import {
   STALE_MESSAGE,
+  toCompletionFailure,
   toOperationFailure,
   UNCERTAIN_MESSAGE,
 } from './syllabus-errors'
@@ -102,5 +103,48 @@ describe('toOperationFailure', () => {
     )
     expect(toOperationFailure(new Error('x')).general).not.toBeNull()
     expect(toOperationFailure('x').general).not.toBeNull()
+  })
+})
+
+describe('toCompletionFailure', () => {
+  it.each([400, 409, 413, 415, 422])(
+    'un %i es un rechazo: el cambio no se aplicó, sin recargar ni ofrecer recargar',
+    (status) => {
+      const failure = toCompletionFailure(rejected(status, ['completed x']))
+
+      expect(failure).toEqual({
+        fields: {},
+        general:
+          'No se pudo cambiar el estado de la lección. El cambio no se aplicó.',
+        stale: false,
+        uncertain: false,
+      })
+    },
+  )
+
+  it('un 404 se trata como en el resto del temario: avisa y recarga', () => {
+    expect(toCompletionFailure(rejected(404))).toEqual(
+      toOperationFailure(rejected(404)),
+    )
+    expect(toCompletionFailure(rejected(404)).stale).toBe(true)
+  })
+
+  it.each([500, 502, 503, 504, undefined])(
+    'un fallo incierto (estado %s) no afirma que no se guardó',
+    (status) => {
+      const failure = toCompletionFailure(new ApiError('uncertain', { status }))
+
+      expect(failure.uncertain).toBe(true)
+      expect(failure.stale).toBe(false)
+      expect(failure.general).toBe(UNCERTAIN_MESSAGE)
+      expect(failure.general).not.toMatch(/no se guard|no se aplic|fall/i)
+    },
+  )
+
+  it('la falta de configuración y los errores desconocidos son avisos generales', () => {
+    expect(toCompletionFailure(new ApiError('config')).general).toMatch(
+      /configurad/,
+    )
+    expect(toCompletionFailure(new Error('x')).general).not.toBeNull()
   })
 })

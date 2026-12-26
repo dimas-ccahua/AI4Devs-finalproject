@@ -12,6 +12,8 @@ const FIELDS = [
   'id',
   'institution',
   'name',
+  'nextLesson',
+  'progress',
   'type',
   'updatedAt',
   'url',
@@ -105,6 +107,13 @@ describe('GET /formations (e2e)', () => {
     app = await createApp();
     prisma = app.get(PrismaService);
 
-    expect((await list()).body).toEqual([created.body]);
+    // El listado añade el avance y la próxima lección a los ocho campos.
+    expect((await list()).body).toEqual([
+      {
+        ...(created.body as object),
+        progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+        nextLesson: null,
+      },
+    ]);
   });
 });

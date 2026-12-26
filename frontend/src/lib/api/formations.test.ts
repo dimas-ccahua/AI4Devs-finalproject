@@ -16,6 +16,13 @@ const validItem = {
   url: 'https://example.com',
   createdAt: '2026-11-30T10:00:00.000Z',
   updatedAt: '2026-11-30T10:00:00.000Z',
+  progress: { totalLessons: 4, completedLessons: 1, percentage: 25 },
+  nextLesson: {
+    id: 'l2',
+    title: 'Hooks',
+    blockId: 'b1',
+    blockTitle: 'Fundamentos',
+  },
 }
 
 const input = {
@@ -103,6 +110,29 @@ describe('listFormations', () => {
         category: null,
         institution: 'Nivelia',
         url: 'https://example.com',
+        progress: { totalLessons: 4, completedLessons: 1, percentage: 25 },
+        nextLesson: {
+          id: 'l2',
+          title: 'Hooks',
+          blockId: 'b1',
+          blockTitle: 'Fundamentos',
+        },
+      },
+    ])
+  })
+
+  it('devuelve el avance sin lecciones y sin próxima lección', async () => {
+    const empty = {
+      ...validItem,
+      progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+      nextLesson: null,
+    }
+    fetchMock.mockResolvedValue(json(200, [empty]))
+
+    expect(await listFormations()).toMatchObject([
+      {
+        progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+        nextLesson: null,
       },
     ])
   })
@@ -175,6 +205,124 @@ describe('estructura del listado', () => {
     ['institution numérica', { ...validItem, institution: 3 }],
     ['url ausente', { ...validItem, url: undefined }],
     ['url objeto', { ...validItem, url: {} }],
+    ['sin progress', { ...validItem, progress: undefined }],
+    ['progress null', { ...validItem, progress: null }],
+    ['progress array', { ...validItem, progress: [] }],
+    ['progress texto', { ...validItem, progress: '25 %' }],
+    [
+      'sin totalLessons',
+      { ...validItem, progress: { completedLessons: 0, percentage: null } },
+    ],
+    [
+      'totalLessons negativo',
+      {
+        ...validItem,
+        progress: { totalLessons: -1, completedLessons: 0, percentage: 0 },
+      },
+    ],
+    [
+      'totalLessons no entero',
+      {
+        ...validItem,
+        progress: { totalLessons: 2.5, completedLessons: 0, percentage: 0 },
+      },
+    ],
+    [
+      'completedLessons en texto',
+      {
+        ...validItem,
+        progress: { totalLessons: 2, completedLessons: '1', percentage: 50 },
+      },
+    ],
+    [
+      'percentage ausente',
+      { ...validItem, progress: { totalLessons: 2, completedLessons: 1 } },
+    ],
+    [
+      'percentage mayor que 100',
+      {
+        ...validItem,
+        progress: { totalLessons: 2, completedLessons: 1, percentage: 101 },
+      },
+    ],
+    [
+      'percentage negativo',
+      {
+        ...validItem,
+        progress: { totalLessons: 2, completedLessons: 1, percentage: -1 },
+      },
+    ],
+    [
+      'percentage no entero',
+      {
+        ...validItem,
+        progress: { totalLessons: 3, completedLessons: 1, percentage: 33.3 },
+      },
+    ],
+    [
+      'percentage en texto',
+      {
+        ...validItem,
+        progress: { totalLessons: 2, completedLessons: 1, percentage: '50' },
+      },
+    ],
+    [
+      'más completadas que el total',
+      {
+        ...validItem,
+        progress: { totalLessons: 2, completedLessons: 3, percentage: 100 },
+      },
+    ],
+    [
+      'porcentaje incompatible con el cálculo (1 de 4 como 30)',
+      {
+        ...validItem,
+        progress: { totalLessons: 4, completedLessons: 1, percentage: 30 },
+      },
+    ],
+    [
+      'porcentaje nulo con lecciones',
+      {
+        ...validItem,
+        progress: { totalLessons: 4, completedLessons: 1, percentage: null },
+      },
+    ],
+    [
+      'porcentaje con total cero',
+      {
+        ...validItem,
+        progress: { totalLessons: 0, completedLessons: 0, percentage: 0 },
+        nextLesson: null,
+      },
+    ],
+    [
+      'próxima lección con todas completadas',
+      {
+        ...validItem,
+        progress: { totalLessons: 2, completedLessons: 2, percentage: 100 },
+      },
+    ],
+    [
+      'próxima lección sin lecciones',
+      {
+        ...validItem,
+        progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+      },
+    ],
+    ['sin nextLesson', { ...validItem, nextLesson: undefined }],
+    ['nextLesson texto', { ...validItem, nextLesson: 'Hooks' }],
+    ['nextLesson array', { ...validItem, nextLesson: [] }],
+    [
+      'nextLesson sin blockTitle',
+      { ...validItem, nextLesson: { id: 'l', title: 't', blockId: 'b' } },
+    ],
+    [
+      'nextLesson con id numérico',
+      {
+        ...validItem,
+        nextLesson: { id: 1, title: 't', blockId: 'b', blockTitle: 'B' },
+      },
+    ],
   ]
 
   it.each(bad)(

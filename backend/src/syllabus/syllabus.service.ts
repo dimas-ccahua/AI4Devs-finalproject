@@ -1,9 +1,6 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { notFound, rethrowAsNotFound } from '../common/not-found';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateBlockDto } from './dto/block.dto';
 import type { CreateLessonDto } from './dto/lesson.dto';
@@ -11,25 +8,13 @@ import type { MoveDirection } from './dto/move.dto';
 import {
   blockSelect,
   lessonSelect,
+  toBlockView,
+  toLessonView,
   type BlockView,
   type LessonView,
 } from './syllabus.select';
 
 type Tx = Prisma.TransactionClient;
-
-const notFound = (what: 'Formation' | 'Block' | 'Lesson') =>
-  new NotFoundException(`${what} not found`);
-
-// Prisma lanza P2025 si el elemento que se edita o elimina no existe.
-function rethrowAsNotFound(error: unknown, what: 'Block' | 'Lesson'): never {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2025'
-  ) {
-    throw notFound(what);
-  }
-  throw error;
-}
 
 // Las posiciones solo las decide el servidor. Las operaciones que añaden o
 // mueven bloquean antes la fila del padre en la misma transacción, así que dos
@@ -62,14 +47,16 @@ export class SyllabusService {
         where: { formationId },
         _max: { position: true },
       });
-      return tx.block.create({
-        data: {
-          formationId,
-          title: dto.title,
-          position: (_max.position ?? -1) + 1,
-        },
-        select: blockSelect,
-      });
+      return toBlockView(
+        await tx.block.create({
+          data: {
+            formationId,
+            title: dto.title,
+            position: (_max.position ?? -1) + 1,
+          },
+          select: blockSelect,
+        }),
+      );
     });
   }
 
@@ -80,25 +67,29 @@ export class SyllabusService {
         where: { blockId },
         _max: { position: true },
       });
-      return tx.lesson.create({
-        data: {
-          blockId,
-          title: dto.title,
-          description: dto.description ?? null,
-          position: (_max.position ?? -1) + 1,
-        },
-        select: lessonSelect,
-      });
+      return toLessonView(
+        await tx.lesson.create({
+          data: {
+            blockId,
+            title: dto.title,
+            description: dto.description ?? null,
+            position: (_max.position ?? -1) + 1,
+          },
+          select: lessonSelect,
+        }),
+      );
     });
   }
 
   async updateBlock(id: string, dto: CreateBlockDto): Promise<BlockView> {
     try {
-      return await this.prisma.block.update({
-        where: { id },
-        data: { title: dto.title },
-        select: blockSelect,
-      });
+      return toBlockView(
+        await this.prisma.block.update({
+          where: { id },
+          data: { title: dto.title },
+          select: blockSelect,
+        }),
+      );
     } catch (error) {
       return rethrowAsNotFound(error, 'Block');
     }
@@ -107,16 +98,18 @@ export class SyllabusService {
   // Una descripción omitida conserva su valor; `null` la borra.
   async updateLesson(id: string, dto: CreateLessonDto): Promise<LessonView> {
     try {
-      return await this.prisma.lesson.update({
-        where: { id },
-        data: {
-          title: dto.title,
-          ...(dto.description !== undefined && {
-            description: dto.description,
-          }),
-        },
-        select: lessonSelect,
-      });
+      return toLessonView(
+        await this.prisma.lesson.update({
+          where: { id },
+          data: {
+            title: dto.title,
+            ...(dto.description !== undefined && {
+              description: dto.description,
+            }),
+          },
+          select: lessonSelect,
+        }),
+      );
     } catch (error) {
       return rethrowAsNotFound(error, 'Lesson');
     }

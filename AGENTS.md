@@ -32,8 +32,31 @@ KAN-3 a KAN-6 están en «Completado» en Jira. Su cambio de OpenSpec está arch
 en `openspec/changes/archive/2026-12-26-hu-02-syllabus/` y sus specs están
 sincronizadas en `openspec/specs/`: `syllabus` y `syllabus-ui` (nuevas),
 `formation-registry` (con la consulta de una formación con su temario) y
-`formation-registry-ui` (que ya no exige «Sin temario»). Desde HU-02, «Mis
-formaciones» ya no muestra «Sin temario».
+`formation-registry-ui` (que ya no exige «Sin temario»). HU-03 volvió a
+mostrar «Sin temario», pero solo como estado del avance de una formación sin
+lecciones.
+
+HU-03 (marcar lecciones y consultar el avance, Jira KAN-7, con subtareas KAN-8 a
+KAN-11) está **implementada, probada con pruebas automáticas, comprobada manualmente
+y aprobada por el usuario el 2026-12-26** con las limitaciones documentadas: columna
+`lessons.completed_at` (migración `add_lesson_completed_at`), módulo
+`backend/src/progress/` (`PUT /lessons/{lessonId}/completion` y el cálculo del avance),
+`progress` y `nextLesson` en `GET /formations` y en `GET /formations/:formationId`, y
+el marcado, el avance y la próxima lección en `frontend/src/features/syllabus/` y
+`frontend/src/features/progress/`. «Probada con pruebas automáticas» no significa que
+cada criterio tenga prueba en todas las capas: el alcance real de las verificaciones
+(qué se probó, dónde y qué no) está en README §2.6, «Verificación de HU-03». El usuario la comprobó manualmente el 2026-12-26
+(marcar y desmarcar, próxima lección, persistencia tras F5, 100 %, coincidencia entre
+detalle y listado, y Intro y Espacio; todo funcionó; **no** probó «Sin temario», el
+recálculo al borrar ni el aviso de resultado incierto; esa comprobación fue anterior a
+la corrección del hallazgo 2 de la revisión adversarial y no se repitió). Una revisión
+adversarial de solo lectura no halló incumplimientos (README §2.6). KAN-7 y KAN-8 a
+KAN-11 están en «Completado» en Jira, y la aprobación consta en un comentario de KAN-7.
+Su cambio de OpenSpec está archivado en
+`openspec/changes/archive/2026-12-26-hu-03-progress/` y sus specs están sincronizadas
+en `openspec/specs/`: `progress` y `progress-ui` (nuevas), `formation-registry`,
+`syllabus`, `syllabus-ui` y `formation-registry-ui` (actualizadas). No cambies estados
+en Jira sin que el usuario lo pida.
 
 OpenSpec (CLI 2.1.1) está inicializado: existe `openspec/config.yaml`
 con el schema `spec-driven`. La spec vigente del backend de HU-01 es
@@ -170,11 +193,14 @@ estados o tipos de incidencia, compruébalos en el gestor.
 La rama vigente es `final-project-dg` y el proyecto de Jira es `KAN`.
 El alcance del producto está en
 [`docs/prd/alcance-mvp.md`](docs/prd/alcance-mvp.md); los criterios de
-HU-02 están en KAN-2. HU-02 (temario) está implementada, comprobada manualmente por el usuario (antes
-de las últimas correcciones), aprobada por él el 2026-12-26 y «Completado» en
-Jira. Su cambio de OpenSpec está archivado y sincronizado con las specs vigentes;
-no cambies estados en Jira sin que lo pida. HU-03 y HU-04 siguen sin
-especificar: no las implementes sin su spec. Las
+HU-02 están en KAN-2 y los de HU-03 en KAN-7. HU-02 (temario) está implementada,
+comprobada manualmente por el usuario (antes de las últimas correcciones), aprobada
+por él el 2026-12-26 y «Completado» en Jira. Su cambio de OpenSpec está archivado y
+sincronizado con las specs vigentes; no cambies estados en Jira sin que lo pida.
+HU-03 (avance) está implementada, probada con pruebas automáticas, comprobada
+manualmente por el usuario, aprobada por él el 2026-12-26 y «Completado» en Jira; su
+cambio de OpenSpec está archivado y sincronizado (ver arriba). HU-04 sigue sin
+especificar: no la implementes sin su spec. Las
 restricciones de abajo sobre importación desde URL, landing y
 autenticación siguen vigentes.
 
@@ -274,7 +300,7 @@ archivado está en `openspec/changes/archive/2026-12-26-hu-02-syllabus/`).
   aceptada por el usuario el 2026-12-26, igual que `409` al mover fuera de los
   extremos, la descripción sin máximo propio y la reutilización de las reglas
   de texto y del límite de 15 s de HU-01).
-- Eliminar un bloque elimina sus lecciones. `completed_at` no existe hasta HU-03.
+- Eliminar un bloque elimina sus lecciones. `completed_at` lo añadió HU-03 (ver «Contrato de HU-03»).
 - Las posiciones y los `CHECK` de título no vacío están en la migración
   `create_blocks_and_lessons`; no la edites una vez aplicada.
 - Las operaciones con cuerpo reutilizan `createJsonRequestGuard`
@@ -292,6 +318,44 @@ archivado está en `openspec/changes/archive/2026-12-26-hu-02-syllabus/`).
   encabezado de la sección que contenía el elemento (D8): el del bloque para una
   lección y el nombre de la formación para un bloque. Las pruebas de Vitest del temario usan la API falsa de
   `frontend/src/test/syllabus-fake-api.ts`.
+
+## Contrato de HU-03
+
+Fuentes: los 13 criterios de KAN-7, la sección 4 del README y las specs vigentes
+`openspec/specs/progress/`, `progress-ui/`, `formation-registry/`, `syllabus/`,
+`syllabus-ui/` y `formation-registry-ui/` (su cambio archivado está en
+`openspec/changes/archive/2026-12-26-hu-03-progress/`).
+
+- Marcar y desmarcar es una operación propia: `PUT /lessons/{lessonId}/completion`
+  con `{ "completed": boolean }`, `200` con la lección. Es idempotente (marcar
+  conserva la fecha original). `completed` es obligatorio y booleano sin convertir
+  tipos; otras claves (también `completedAt`) responden `400`, otro `Content-Type`
+  `415` y más de 102400 bytes `413`. Un identificador sin lección o con formato no UUID
+  responde `404`; si otra petición borra la lección mientras se marca, `404` y no `500`.
+- El `PATCH` de una lección no cambia su estado ni acepta `completedAt`. Toda lección
+  que devuelve la API lleva `completed` (booleano); la API no expone `completed_at`.
+- `progress` es `{ totalLessons, completedLessons, percentage }`, con el porcentaje
+  entero redondeado hacia abajo y `null` si no hay lecciones (también con solo bloques
+  vacíos). `nextLesson` es `{ id, title, blockId, blockTitle }` de la primera lección
+  sin completar según el orden, o `null`. Ambos salen de `summarizeProgress`
+  (`backend/src/progress/progress.calculator.ts`), que usan el listado y el detalle, y no
+  se guardan. `POST /formations` no los devuelve.
+- Los 5xx, la pérdida de conexión y el tiempo de espera de 15 s al marcar son un
+  **resultado incierto**: el aviso no afirma que no se guardó, ofrece recargar y no hay
+  reintento ni recarga automáticos. Un 4xx distinto de 404 es un rechazo (el cambio no se
+  aplicó, sin recargar) y el 404 avisa y recarga.
+- El control de marcado es un `button` con `aria-pressed`, texto visible «Completada» y
+  `aria-label` `Completada: {título}` (un `span` solo para lectores daba «Completada :
+  Lección A» en Chromium). Pasa por la misma máquina de operaciones del temario (una a la
+  vez, `aria-disabled`, recarga tras el éxito). Intro y Espacio solo se pueden probar en el
+  navegador real (`frontend/tests/e2e/progress.spec.ts`), no en jsdom.
+- El cliente del frontend rechaza como `invalid` (error con reintento) un `progress`
+  internamente incoherente —más completadas que el total, un porcentaje distinto del
+  cálculo acordado, o una `nextLesson` cuando no queda ninguna lección pendiente—
+  (`frontend/src/lib/api/progress.ts`). No añade requisitos al contrato de la API: solo
+  rechaza lo que su propio cálculo no puede producir.
+- «Mis formaciones» muestra el avance y la próxima lección como texto, sin enlace propio.
+  El detalle añade una barra con `role="progressbar"`; sin lecciones no hay barra.
 
 ## Flujo de implementación
 

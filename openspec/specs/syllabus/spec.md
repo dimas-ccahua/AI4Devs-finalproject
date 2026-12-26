@@ -27,7 +27,7 @@ El sistema SHALL añadir un bloque a una formación existente, con un `title`, y
 - **THEN** responde `404` y no se crea nada
 
 ### Requirement: Añadir una lección
-El sistema SHALL añadir una lección a un bloque existente, con un `title` y una `description` opcional, y SHALL responder `201` con la lección creada (`id`, `title` y `description`). La lección MUST quedar al final de las lecciones de ese bloque.
+El sistema SHALL añadir una lección a un bloque existente, con un `title` y una `description` opcional, y SHALL responder `201` con la lección creada (`id`, `title`, `description` y `completed`, este último `false`). La lección MUST quedar al final de las lecciones de ese bloque.
 
 #### Scenario: Solo título
 - **WHEN** se añade una lección solo con `title`
@@ -36,6 +36,10 @@ El sistema SHALL añadir una lección a un bloque existente, con un `title` y un
 #### Scenario: Con descripción
 - **WHEN** se añade una lección con `title` y `description`
 - **THEN** responde `201` con ambos valores
+
+#### Scenario: Nace pendiente
+- **WHEN** se añade una lección
+- **THEN** responde `201` con `completed` igual a `false`
 
 #### Scenario: Al final de su bloque
 - **GIVEN** un bloque con dos lecciones y otro bloque con una
@@ -134,7 +138,7 @@ El sistema SHALL permitir cambiar el `title` de un bloque existente y responder 
 - **THEN** responde `404`
 
 ### Requirement: Editar una lección
-El sistema SHALL permitir cambiar el `title` y la `description` de una lección existente y responder `200` con la lección actualizada. Un campo omitido MUST conservar su valor, y la edición MUST NOT cambiar su posición ni su bloque.
+El sistema SHALL permitir cambiar el `title` y la `description` de una lección existente y responder `200` con la lección actualizada (`id`, `title`, `description` y `completed`). Un campo omitido MUST conservar su valor, y la edición MUST NOT cambiar su posición, su bloque ni su estado de completado.
 
 #### Scenario: Cambiar el título y la descripción
 - **WHEN** se envían un título y una descripción nuevos
@@ -147,6 +151,11 @@ El sistema SHALL permitir cambiar el `title` y la `description` de una lección 
 #### Scenario: Borrar la descripción
 - **WHEN** se envía `description` vacía o `null`
 - **THEN** la lección queda con `description` igual a `null`
+
+#### Scenario: Conserva el estado de completado
+- **GIVEN** una lección completada
+- **WHEN** se edita su título o su descripción
+- **THEN** responde `200` con `completed` igual a `true` y la lección sigue completada
 
 #### Scenario: Título no válido
 - **WHEN** el nuevo título no cumple las reglas de validación

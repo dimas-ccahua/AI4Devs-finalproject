@@ -60,16 +60,17 @@ model Block {
   @@map("blocks")
 }
 
-// Lección de un bloque. `completed_at` lo añadirá HU-03.
+// Lección de un bloque. `completed_at` (HU-03) es NULL mientras está pendiente.
 model Lesson {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  blockId     String   @map("block_id") @db.Uuid
-  title       String   @db.VarChar(200)
-  description String?  @db.Text
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  blockId     String    @map("block_id") @db.Uuid
+  title       String    @db.VarChar(200)
+  description String?   @db.Text
   position    Int
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  block       Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  block       Block     @relation(fields: [blockId], references: [id], onDelete: Cascade)
 
   @@unique([blockId, position])
   @@map("lessons")

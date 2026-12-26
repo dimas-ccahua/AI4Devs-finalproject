@@ -173,6 +173,7 @@ describe('Edición de bloques y lecciones (e2e)', () => {
         id: lessonId,
         title: 'Lección B bis',
         description: 'Nueva descripción',
+        completed: false,
       });
     });
 

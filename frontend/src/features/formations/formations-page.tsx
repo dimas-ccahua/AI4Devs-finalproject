@@ -5,6 +5,8 @@ import { PageHeading } from '@/app/page-heading'
 import { Button } from '@/components/ui/button'
 import type { Formation } from '@/lib/api/formations'
 
+import { ProgressSummary } from '@/features/progress/progress-view'
+
 import { FORMATION_TYPE_LABELS } from './formation-types'
 import { useFormations } from './use-formations'
 
@@ -49,6 +51,10 @@ function FormationItem({ formation }: { formation: Formation }) {
           </div>
         )}
       </dl>
+      <ProgressSummary
+        progress={formation.progress}
+        nextLesson={formation.nextLesson}
+      />
       {formation.url && HTTP_URL.test(formation.url) && (
         <a
           className="w-fit text-sm underline underline-offset-4"

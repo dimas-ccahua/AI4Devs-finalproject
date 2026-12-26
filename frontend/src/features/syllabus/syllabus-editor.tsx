@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { Circle, CircleCheck } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
 import {
   createBlock,
@@ -8,6 +10,7 @@ import {
   deleteLesson,
   moveBlock,
   moveLesson,
+  setLessonCompleted,
   updateBlock,
   updateLesson,
   type Block,
@@ -17,9 +20,9 @@ import {
   type MoveDirection,
 } from '@/lib/api/syllabus'
 
-import type { Run, RunResult } from './run-result'
+import type { RunResult } from './run-result'
 import { LessonForm, TitleForm } from './syllabus-forms'
-import { toOperationFailure } from './syllabus-errors'
+import { toCompletionFailure, toOperationFailure } from './syllabus-errors'
 
 // Solo hay un formulario o una confirmación abiertos a la vez.
 type Editing =
@@ -43,6 +46,7 @@ interface Context {
   // abierto. Si el usuario ya cerró ese formulario o abrió otro, no toca nada.
   finish: (opened: Editing, returnTo: string[]) => void
   move: (kind: ItemKind, id: string, direction: MoveDirection) => Promise<void>
+  toggleLesson: (lessonId: string, completed: boolean) => Promise<void>
   saveBlock: (blockId: string, title: string) => Promise<RunResult>
   removeBlock: (blockId: string) => Promise<RunResult>
   saveLesson: (lessonId: string, input: LessonInput) => Promise<RunResult>
@@ -57,6 +61,40 @@ const OPPOSITE: Record<MoveDirection, MoveDirection> = {
 
 const moveId = (kind: ItemKind, direction: MoveDirection, id: string) =>
   `move-${kind}-${direction.toLowerCase()}-${id}`
+
+const completeId = (lessonId: string) => `complete-lesson-${lessonId}`
+
+// Marcar o desmarcar una lección. Un botón con `aria-pressed`: responde a Intro
+// y a Espacio, y el estado lo comunica `aria-pressed` sin cambiar su nombre. El
+// texto visible es «Completada» y el nombre accesible, explícito, es «Completada:
+// {título}»: empieza por el texto visible e identifica la lección. (Calculado
+// del contenido con un `span` solo para lectores de pantalla, Chromium lo da con
+// un espacio antes de los dos puntos.) El estado también se ve por el símbolo y
+// por un texto («Completada» o «Pendiente»), no solo por el color. Con una
+// operación en curso sigue enfocable pero no hace nada.
+function CompletionToggle({ lesson, ctx }: { lesson: Lesson; ctx: Context }) {
+  const Symbol = lesson.completed ? CircleCheck : Circle
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button
+        id={completeId(lesson.id)}
+        type="button"
+        variant={lesson.completed ? 'secondary' : 'outline'}
+        size="sm"
+        aria-label={`Completada: ${lesson.title}`}
+        aria-pressed={lesson.completed}
+        aria-disabled={ctx.busy || undefined}
+        onClick={() => void ctx.toggleLesson(lesson.id, !lesson.completed)}
+      >
+        <Symbol aria-hidden="true" />
+        Completada
+      </Button>
+      <span aria-hidden="true" className="text-muted-foreground text-sm">
+        {lesson.completed ? 'Completada' : 'Pendiente'}
+      </span>
+    </div>
+  )
+}
 
 // El elemento al que se refiere lo abierto sigue existiendo: tras recargar un
 // temario desfasado, un formulario de algo que ya no está no se muestra.
@@ -208,6 +246,7 @@ function LessonItem({
           </p>
         )}
       </div>
+      <CompletionToggle lesson={lesson} ctx={ctx} />
       {deleting ? (
         <Confirmation
           id={`delete-lesson-${lesson.id}`}
@@ -490,7 +529,10 @@ export function SyllabusEditor({
     setFocusTick((tick) => tick + 1)
   }
 
-  const run: Run = async (operation) => {
+  const run = async (
+    operation: () => Promise<void>,
+    toFailure = toOperationFailure,
+  ): Promise<RunResult> => {
     if (busyRef.current) return { status: 'busy' }
     busyRef.current = true
     setBusy(true)
@@ -500,7 +542,7 @@ export function SyllabusEditor({
       await refresh()
       return { status: 'done' }
     } catch (error) {
-      const failure = toOperationFailure(error)
+      const failure = toFailure(error)
       // Un elemento que ya no existe o un extremo: el detalle estaba desfasado.
       if (failure.stale) await refresh()
       if (mounted.current && failure.general) {
@@ -546,6 +588,14 @@ export function SyllabusEditor({
           moveId(kind, OPPOSITE[direction], id),
         ])
       }
+    },
+    toggleLesson: async (lessonId, completed) => {
+      const result = await run(
+        () => setLessonCompleted(lessonId, completed),
+        toCompletionFailure,
+      )
+      // El control sigue montado tras recargar el detalle: conserva el foco.
+      if (result.status === 'done') requestFocus([completeId(lessonId)])
     },
     saveBlock: (blockId, title) => run(() => updateBlock(blockId, title)),
     removeBlock: (blockId) => run(() => deleteBlock(blockId)),

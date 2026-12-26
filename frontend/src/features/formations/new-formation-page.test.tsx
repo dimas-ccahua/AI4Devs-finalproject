@@ -276,6 +276,9 @@ describe('guardar', () => {
     category: null,
     institution: null,
     url: null,
+    // Como en el listado real: una formación nueva no tiene lecciones.
+    progress: { totalLessons: 0, completedLessons: 0, percentage: null },
+    nextLesson: null,
   }
 
   it('solo obligatorios: envía null en los opcionales con cabecera JSON', async () => {

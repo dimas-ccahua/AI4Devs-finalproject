@@ -95,6 +95,7 @@ describe('Documento OpenAPI (e2e)', () => {
         '/formations/{formationId}',
         '/formations/{formationId}/blocks',
         '/lessons/{lessonId}',
+        '/lessons/{lessonId}/completion',
         '/lessons/{lessonId}/move',
       ].sort(),
     );
@@ -102,7 +103,7 @@ describe('Documento OpenAPI (e2e)', () => {
   });
 
   it('publica los esquemas de README §4', () => {
-    expect(Object.keys(contract.components?.schemas ?? {})).toHaveLength(12);
+    expect(Object.keys(contract.components?.schemas ?? {})).toHaveLength(16);
     expect(normalize(document.components?.schemas, document)).toEqual(
       normalize(contract.components?.schemas, contract),
     );

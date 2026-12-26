@@ -214,7 +214,8 @@ test.describe('Temario de una formación', () => {
 
     await expect(page.getByText(/todavía no tiene bloques/)).toBeVisible()
     await expect(button(page, 'Añadir bloque')).toHaveCount(1)
-    await expect(page.getByText(/sin temario/i)).toHaveCount(0)
+    // Sin lecciones, el avance es «Sin temario» (HU-03), una sola vez.
+    await expect(page.getByText('Sin temario')).toHaveCount(1)
   })
 
   test.describe('formación inexistente', () => {
@@ -311,11 +312,11 @@ test.describe('Temario de una formación', () => {
     await expect(button(page, 'Añadir bloque')).toHaveCount(1)
   })
 
-  test('el listado no muestra «Sin temario» y el nombre abre el detalle', async ({
+  test('el listado muestra el avance de cada tarjeta y el nombre abre el detalle', async ({
     page,
     request,
   }) => {
-    // Sin la palabra «temario» en el nombre: se comprueba que la tarjeta no la usa.
+    // Con lecciones, la tarjeta muestra un porcentaje; sin ellas, «Sin temario».
     const withSyllabus = unique('Con bloques e2e')
     const without = unique('Sin bloques e2e')
     const id = await seed(request, withSyllabus, [
@@ -324,12 +325,16 @@ test.describe('Temario de una formación', () => {
     await seed(request, without)
 
     await page.goto('/')
-    for (const name of [withSyllabus, without]) {
-      const card = page.getByRole('listitem').filter({ hasText: name })
-      await expect(card).toBeVisible()
-      await expect(card.getByText(/temario/i)).toHaveCount(0)
-    }
-    await expect(page.getByText('Sin temario')).toHaveCount(0)
+    const card = (name: string) =>
+      page.getByRole('listitem').filter({ hasText: name })
+    await expect(card(withSyllabus)).toBeVisible()
+    await expect(card(withSyllabus)).toContainText('0 %')
+    await expect(card(withSyllabus)).toContainText(
+      'Próxima lección: L1 · Módulo 1',
+    )
+    await expect(card(withSyllabus).getByText('Sin temario')).toHaveCount(0)
+    await expect(card(without)).toBeVisible()
+    await expect(card(without).getByText('Sin temario')).toBeVisible()
 
     await page.getByRole('link', { name: withSyllabus }).click()
     await expect(page).toHaveURL(new RegExp(`/formations/${id}$`))

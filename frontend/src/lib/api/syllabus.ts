@@ -1,6 +1,11 @@
 import { ApiError } from './api-error'
 import { readMessages } from './formations'
 import { request } from './http'
+import {
+  parseProgressSummary,
+  type NextLesson,
+  type Progress,
+} from './progress'
 
 // Solo los campos que usa la interfaz; el resto de la respuesta se ignora. La
 // API no expone la posición: el orden es el de las listas.
@@ -8,6 +13,7 @@ export interface Lesson {
   id: string
   title: string
   description: string | null
+  completed: boolean
 }
 
 export interface Block {
@@ -19,6 +25,8 @@ export interface Block {
 export interface FormationDetail {
   id: string
   name: string
+  progress: Progress
+  nextLesson: NextLesson | null
   blocks: Block[]
 }
 
@@ -34,15 +42,16 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 function parseLesson(item: unknown): Lesson {
   if (!isRecord(item)) throw new ApiError('invalid')
-  const { id, title, description } = item
+  const { id, title, description, completed } = item
   if (
     typeof id !== 'string' ||
     typeof title !== 'string' ||
-    !(description === null || typeof description === 'string')
+    !(description === null || typeof description === 'string') ||
+    typeof completed !== 'boolean'
   ) {
     throw new ApiError('invalid')
   }
-  return { id, title, description }
+  return { id, title, description, completed }
 }
 
 function parseBlock(item: unknown): Block {
@@ -62,7 +71,7 @@ function parseBlock(item: unknown): Block {
 // temario parcial ni vacío por error.
 export function parseFormationDetail(data: unknown): FormationDetail {
   if (!isRecord(data)) throw new ApiError('invalid')
-  const { id, name, blocks } = data
+  const { id, name, progress, nextLesson, blocks } = data
   if (
     typeof id !== 'string' ||
     typeof name !== 'string' ||
@@ -70,7 +79,12 @@ export function parseFormationDetail(data: unknown): FormationDetail {
   ) {
     throw new ApiError('invalid')
   }
-  return { id, name, blocks: blocks.map(parseBlock) }
+  return {
+    id,
+    name,
+    ...parseProgressSummary(progress, nextLesson),
+    blocks: blocks.map(parseBlock),
+  }
 }
 
 const segment = encodeURIComponent
@@ -79,7 +93,7 @@ const segment = encodeURIComponent
 // mensajes) y cualquier otra cosa, un resultado incierto. El cuerpo de éxito
 // no se lee: el detalle vuelve a pedirse.
 function send(
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   success: number,
   body?: unknown,
@@ -149,3 +163,7 @@ export const deleteLesson = (lessonId: string) =>
 
 export const moveLesson = (lessonId: string, direction: MoveDirection) =>
   send('POST', `/lessons/${segment(lessonId)}/move`, 204, { direction })
+
+// Marca (`true`) o desmarca (`false`) una lección. Es idempotente.
+export const setLessonCompleted = (lessonId: string, completed: boolean) =>
+  send('PUT', `/lessons/${segment(lessonId)}/completion`, 200, { completed })

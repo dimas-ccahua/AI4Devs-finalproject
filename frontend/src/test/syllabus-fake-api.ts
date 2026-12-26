@@ -6,6 +6,8 @@ export interface FakeLesson {
   id: string
   title: string
   description: string | null
+  // Pendiente si se omite.
+  completed?: boolean
 }
 export interface FakeBlock {
   id: string
@@ -37,8 +39,61 @@ const conflict = () => json(409, { statusCode: 409, message: 'At the end' })
 export const failure = (status: number, message: string | string[] = 'x') =>
   json(status, { statusCode: status, message })
 
+// Avance y próxima lección como los devuelve la API. Es lo bastante fiel para
+// las pruebas de la interfaz; el cálculo de referencia se prueba en el backend.
+function summarize(blocks: FakeBlock[]) {
+  let totalLessons = 0
+  let completedLessons = 0
+  let nextLesson: {
+    id: string
+    title: string
+    blockId: string
+    blockTitle: string
+  } | null = null
+  for (const block of blocks) {
+    for (const lesson of block.lessons) {
+      totalLessons += 1
+      if (lesson.completed) completedLessons += 1
+      else if (!nextLesson) {
+        nextLesson = {
+          id: lesson.id,
+          title: lesson.title,
+          blockId: block.id,
+          blockTitle: block.title,
+        }
+      }
+    }
+  }
+  return {
+    progress: {
+      totalLessons,
+      completedLessons,
+      percentage:
+        totalLessons === 0
+          ? null
+          : Math.floor((completedLessons * 100) / totalLessons),
+    },
+    nextLesson,
+  }
+}
+
+const lessonView = (lesson: FakeLesson) => ({
+  id: lesson.id,
+  title: lesson.title,
+  description: lesson.description,
+  completed: lesson.completed === true,
+})
+const blockView = (block: FakeBlock) => ({
+  id: block.id,
+  title: block.title,
+  lessons: block.lessons.map(lessonView),
+})
+
 export function createFakeApi(initial: FakeFormation) {
   const model: FakeFormation = structuredClone(initial)
+  for (const block of model.blocks) {
+    for (const lesson of block.lessons) lesson.completed ??= false
+  }
   const calls: Call[] = []
   let sequence = 0
   // Fallos y esperas que se aplican una sola vez a la siguiente petición que
@@ -66,16 +121,25 @@ export function createFakeApi(initial: FakeFormation) {
     const body = (call.body ?? {}) as Record<string, unknown>
     const [root, id, sub] = parts
 
+    const formationFields = {
+      id: model.id,
+      name: model.name,
+      type: 'COURSE',
+      category: null,
+      institution: null,
+      url: null,
+      createdAt: '2026-11-30T10:00:00.000Z',
+      updatedAt: '2026-11-30T10:00:00.000Z',
+    }
+    if (root === 'formations' && !id && call.method === 'GET') {
+      return json(200, [{ ...formationFields, ...summarize(model.blocks) }])
+    }
     if (root === 'formations' && id && call.method === 'GET' && !sub) {
       if (id !== model.id) return notFound()
       return json(200, {
-        ...model,
-        type: 'COURSE',
-        category: null,
-        institution: null,
-        url: null,
-        createdAt: '2026-11-30T10:00:00.000Z',
-        updatedAt: '2026-11-30T10:00:00.000Z',
+        ...formationFields,
+        ...summarize(model.blocks),
+        blocks: model.blocks.map(blockView),
       })
     }
     if (root === 'formations' && sub === 'blocks' && call.method === 'POST') {
@@ -93,7 +157,7 @@ export function createFakeApi(initial: FakeFormation) {
       if (!block) return notFound()
       if (!sub && call.method === 'PATCH') {
         block.title = String(body.title)
-        return json(200, block)
+        return json(200, blockView(block))
       }
       if (!sub && call.method === 'DELETE') {
         model.blocks.splice(model.blocks.indexOf(block), 1)
@@ -109,9 +173,10 @@ export function createFakeApi(initial: FakeFormation) {
           id: `n${++sequence}`,
           title: String(body.title),
           description: (body.description as string | null | undefined) ?? null,
+          completed: false,
         }
         block.lessons.push(lesson)
-        return json(201, lesson)
+        return json(201, lessonView(lesson))
       }
     }
     if (root === 'lessons') {
@@ -123,7 +188,17 @@ export function createFakeApi(initial: FakeFormation) {
         if (body.description !== undefined) {
           lesson.description = body.description as string | null
         }
-        return json(200, lesson)
+        return json(200, lessonView(lesson))
+      }
+      if (sub === 'completion' && call.method === 'PUT') {
+        if (typeof body.completed !== 'boolean') {
+          return json(400, {
+            statusCode: 400,
+            message: ['completed must be a boolean value'],
+          })
+        }
+        lesson.completed = body.completed
+        return json(200, lessonView(lesson))
       }
       if (!sub && call.method === 'DELETE') {
         found.block.lessons.splice(found.index, 1)

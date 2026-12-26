@@ -80,7 +80,7 @@ Funcionalidades imprescindibles del MVP **[Acordado]**:
    - En la interfaz: «Mis formaciones» (listado) y «Añadir formación» (alta).
 
 2. **Organizar el temario manualmente** (HU-02)
-   - Se entrega un detalle de formación al que se llega desde el enlace en el nombre, en «Mis formaciones». Muestra el nombre y el temario, o un estado vacío con la acción «Añadir bloque». El avance y las sugerencias corresponden a HU-03 y HU-04.
+   - Se entrega un detalle de formación al que se llega desde el enlace en el nombre, en «Mis formaciones». Muestra el nombre y el temario, o un estado vacío con la acción «Añadir bloque». Con HU-03 muestra también el avance, la próxima lección y un control para marcar cada lección; las sugerencias corresponden a HU-04.
    - Alta, edición, borrado con confirmación y reordenación (Subir y Bajar) de bloques y lecciones. Eliminar un bloque elimina sus lecciones.
    - Estructura de dos niveles: Formación → Bloques → Lecciones.
    - El bloque admite cualquier nombre («Módulo 1», «Nivel 1 — Fundamentos»).
@@ -94,6 +94,9 @@ Funcionalidades imprescindibles del MVP **[Acordado]**:
    - Avance = lecciones completadas / total de lecciones de la formación.
    - Si la formación no tiene lecciones, se muestra «Sin temario».
    - Se muestra la próxima lección pendiente según el orden del temario.
+   - **Implementada, probada con pruebas automáticas, comprobada manualmente y aprobada por el usuario** (2026-12-26, con las limitaciones documentadas en §2.6); «Completado» en Jira. Marcar y desmarcar se hace en el detalle; el avance y la próxima lección se ven en el detalle y en «Mis formaciones».
+   - Fuera de HU-03: fecha de completado visible, historial y estadísticas, marcar un bloque entero y sincronizar el progreso con otras plataformas.
+   - Criterios de aceptación completos: [KAN-7](https://technanobig.atlassian.net/browse/KAN-7).
 
 4. **Sugerir proyectos de práctica con IA** (HU-04)
    - Las sugerencias se basan en las lecciones que el usuario marcó como completadas.
@@ -153,7 +156,7 @@ flowchart LR
 
 - **Mis formaciones**: listado con nombre, tipo, institución o plataforma, avance y acceso a la URL original. Muestra un estado vacío con la acción «Añadir formación».
 - **Añadir formación**: formulario con validación en línea de los campos obligatorios.
-- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; el avance y la próxima lección llegan con HU-03 y las sugerencias con HU-04.
+- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; HU-03 (implementada) aporta el avance, la próxima lección y el marcado de cada lección; las sugerencias llegan con HU-04.
 
 ### **1.4. Instrucciones de instalación:**
 
@@ -282,7 +285,7 @@ Recorrido (el estado vacío solo se ve con la base de desarrollo vacía; no la b
 1. En «Mis formaciones», pulsa «Añadir formación».
 2. Pulsa «Guardar» con el formulario vacío: aparecen los errores junto a «Nombre» y «Tipo de formación» y no se envía nada.
 3. Escribe un nombre, elige un tipo del selector (siete opciones en español) y escribe una URL no válida, por ejemplo `example.com`: el error de URL aparece junto al campo.
-4. Corrige la URL a `https://example.com` y guarda. Vuelves a «Mis formaciones» y la formación aparece arriba, con su enlace a la formación original (se abre en una pestaña nueva) y su nombre enlazado al detalle. El listado no muestra ningún texto sobre el temario.
+4. Corrige la URL a `https://example.com` y guarda. Vuelves a «Mis formaciones» y la formación aparece arriba, con su enlace a la formación original (se abre en una pestaña nueva) y su nombre enlazado al detalle. Cada tarjeta muestra su avance: «Sin temario» mientras la formación no tenga lecciones (HU-03).
 5. Recarga la página (F5): la formación sigue en el listado, porque viene de la API y de PostgreSQL.
 6. Opcional: `curl http://localhost:3001/formations` muestra el mismo registro, y `http://localhost:3001/docs` la documentación OpenAPI.
 
@@ -297,7 +300,20 @@ Con los dos servidores arrancados y al menos una formación creada:
 5. Edita el título de un bloque y el título y la descripción de una lección.
 6. Elimina una lección y, después, un bloque: ambas acciones piden confirmación, y al cancelar no cambia nada. Eliminar un bloque elimina sus lecciones.
 7. Abre `/formations/00000000-0000-4000-8000-000000000000`: aparece «Formación no encontrada» con un enlace a «Mis formaciones».
-8. Vuelve al listado: ninguna tarjeta muestra texto sobre el temario.
+8. Vuelve al listado: cada tarjeta muestra su avance (HU-03): «Sin temario» si la formación no tiene lecciones.
+
+**Demo local del flujo de HU-03**
+
+Con los dos servidores arrancados y una formación con al menos dos bloques y cinco lecciones (por ejemplo, la del flujo de HU-02):
+
+1. Abre el detalle de la formación: arriba, la sección «Avance» muestra «0 %», la barra y la «Próxima lección» con el título de su bloque. Cada lección tiene un botón «Completada» y, al lado, «Pendiente».
+2. Pulsa «Completada» en la primera lección: pasa a «Completada», el porcentaje sube (con 5 lecciones, «20 %») y la próxima lección es la segunda. Recarga (F5): se conserva.
+3. Marca la tercera lección y deja la segunda sin marcar: la próxima lección sigue siendo la segunda (la primera pendiente según el orden).
+4. Desmarca la primera: vuelve a «Pendiente», sin pedir confirmación, y vuelve a ser la próxima lección.
+5. Con el teclado: enfoca el botón con el tabulador y pulsa Intro (marca) y después Espacio (desmarca).
+6. Marca todas las lecciones: «100 %» y ya no hay «Próxima lección».
+7. Vuelve a «Mis formaciones»: la tarjeta muestra el mismo avance y la misma próxima lección (como texto, sin enlace propio).
+8. Crea una formación sin lecciones, o con solo bloques vacíos: su detalle y su tarjeta muestran «Sin temario» en lugar de un porcentaje.
 
 **Guion del vídeo de 2–3 minutos [POR GRABAR: no existe ninguna grabación]**
 
@@ -401,7 +417,8 @@ AI4Devs-finalproject/
 │   │   ├── components/ui/            # Componentes compartidos de shadcn/ui
 │   │   ├── features/
 │   │   │   ├── formations/           # Listado, formulario, validación y errores (HU-01)
-│   │   │   └── syllabus/             # Detalle de formación y temario editable (HU-02)
+│   │   │   ├── syllabus/             # Detalle de formación, temario editable y marcado de lecciones (HU-02, HU-03)
+│   │   │   └── progress/             # Avance y próxima lección: barra, textos y tarjeta (HU-03)
 │   │   ├── lib/
 │   │   │   └── api/                  # Cliente HTTP, tipos del contrato y ApiError
 │   │   └── main.tsx                  # Arranque de React
@@ -414,7 +431,13 @@ AI4Devs-finalproject/
 │   │   │   ├── formations.controller.ts
 │   │   │   ├── formations.service.ts
 │   │   │   └── formations.module.ts
-│   │   ├── syllabus/                 # HU-02: bloques y lecciones (HU-03 añadirá el avance)
+│   │   ├── progress/                 # HU-03: marcar lecciones, cálculo del avance y próxima lección
+│   │   │   ├── dto/
+│   │   │   ├── progress.calculator.ts
+│   │   │   ├── progress.controller.ts
+│   │   │   ├── progress.service.ts
+│   │   │   └── progress.module.ts
+│   │   ├── syllabus/                 # HU-02: bloques y lecciones
 │   │   │   ├── dto/
 │   │   │   ├── blocks.controller.ts
 │   │   │   ├── lessons.controller.ts
@@ -440,15 +463,15 @@ AI4Devs-finalproject/
   los componentes compartidos y el cliente HTTP tienen su propio espacio.
 - `backend/src/` se organiza por módulos de NestJS. El módulo `formations/`
   agrupa el controlador HTTP, el servicio y los DTO de entrada; `syllabus/`
-  hace lo mismo con los bloques y las lecciones (HU-02), y `common/` reúne lo
+  hace lo mismo con los bloques y las lecciones (HU-02), `progress/` con el marcado y el cálculo del avance (HU-03), y `common/` reúne lo
   que comparten. El módulo `prisma/` proporciona el servicio compartido de
   acceso a datos.
 - `backend/prisma/` contiene el esquema de Prisma y el historial de
   migraciones de PostgreSQL.
 
 El árbol representa la estructura prevista del MVP. Para la Entrega 2,
-se implementó primero HU-01: registrar y listar formaciones. HU-02 (temario)
-está implementada. La demo local abre directamente «Mis formaciones», sin
+se implementó primero HU-01: registrar y listar formaciones. HU-02 (temario) y
+HU-03 (avance) están implementadas. La demo local abre directamente «Mis formaciones», sin
 inicio de sesión.
 ### **2.4. Infraestructura y despliegue**
 
@@ -635,6 +658,58 @@ Revisar estos riesgos:
 
 Plan de pruebas del MVP.
 
+**Verificación de HU-03, 2026-12-26 (sobre el árbol de trabajo, sin commits).** El backend y Playwright se ejecutaron uno detrás de otro, con `db-test` levantado y migrado. Se reutilizaron los resultados recientes de lo que no cambió y se repitió solo lo afectado:
+
+| Comando | Dónde | Resultado |
+|---|---|---|
+| `npm run build`, `npm run lint`, `npm run format:check`, `npx tsc -b` | `frontend/` | Sin errores (repetidos tras el último cambio de código) |
+| `npm test` (Vitest) | `frontend/` | 652 de 652 (13 archivos) en siete ejecuciones completas seguidas antes de la revisión adversarial; tras su corrección (hallazgo 2), 700 de 700 (14 archivos) |
+| `npm run test:e2e` (Playwright, Chromium) | `frontend/` | 25 de 25 en la ejecución completa, antes de ampliar `progress.spec.ts`; después, `progress.spec.ts` 9 de 9. Las 23 pruebas restantes no han cambiado desde esa ejecución completa: 32 pruebas en total |
+| `npm run lint`, `npm run format:check`, `npx tsc --noEmit -p tsconfig.json` | `backend/` | Sin errores |
+| `npm test` | `backend/` | 321 de 321 (6 suites) |
+| `npm run test:e2e` | `backend/` (`db-test`) | 589 de 589 (21 suites) |
+
+- **Migración** `add_lesson_completed_at` (`ADD COLUMN "completed_at" TIMESTAMPTZ(3)`, revisada por el usuario antes de aplicarla): aplicada con `prisma migrate deploy` en desarrollo y en pruebas (`migrate status`: «up to date»). Una segunda `migrate dev --create-only` salió vacía y se retiró sin aplicar. Las lecciones que ya existían (2 en desarrollo y 8 en pruebas) quedaron con `completed_at` en `NULL`.
+- **Compilación del backend:** comprobada en una carpeta temporal (`tsc -p tsconfig.build.json --outDir …`) tras el último cambio del backend; `backend/dist` no se tocó.
+- **Hallazgo en el navegador real:** el primer diseño del control (texto visible «Completada» más un `span` solo para lectores de pantalla con el título) pasaba en jsdom, pero Chromium calculaba el nombre como «Completada : Lección A». Se sustituyó por un `aria-label` explícito `Completada: {título}`.
+- **Pruebas adaptadas, no borradas:** las de HU-01 y HU-02 que comprobaban que no había avance ni «Sin temario» (listado, detalle, estado vacío y Playwright) esperan ahora el avance; las que comparaban la forma exacta de una lección o de un elemento del listado incluyen `completed`, `progress` y `nextLesson`.
+- **Fallos sin causa confirmada:** una prueba nueva de Vitest (`progress-marking`, la primera del archivo) falló una vez en la primera ejecución completa, a los 1,6 s y pasa sola; sospecha de arranque en frío con las suites en paralelo (el `findBy` espera 1 s). Se amplió a 5 s la espera de esa apertura, pero la hipótesis **no se reprodujo**: sin la ampliación, cuatro ejecuciones completas seguidas pasaron. Se tratan como una intermitencia de causa no confirmada, como la de `new-formation-page.test.tsx` de HU-01.
+- **Mutación:** sin el 404 del servicio, 3 de las 4 pruebas de `progress-races` fallan; sin el mensaje propio del rechazo, 7 de `progress-marking` fallan.
+
+**Contraste de los criterios de KAN-7 con la evidencia (automática):**
+
+| Criterio | Backend (Jest) | Vitest | Playwright |
+|---|---|---|---|
+| 1. Marcar y conservar | `progress-completion` (marcar, persistencia con otra instancia) | `progress-marking` | `progress` (marcar, recargar) |
+| 2. Desmarcar sin confirmación | `progress-completion` | `progress-marking` | `progress` (sin diálogo) |
+| 3. 40 % / 33 % | `progress.calculator.spec`, `progress-contract` | `formation-detail-page`, `formations-page` | `progress` (20 %, 40 %) |
+| 4. «Sin temario» (también bloques vacíos) | `progress.calculator.spec`, `progress-contract` | `formation-detail-page`, `formations-page`, `progress-marking` | `progress` («Sin temario» ×2) |
+| 5. Próxima lección | `progress.calculator.spec`, `progress-contract`, `progress-recalc` | `formation-detail-page`, `progress-marking` | `progress` (primera pendiente) |
+| 6. 100 % sin próxima | `progress.calculator.spec`, `progress-contract` | `formation-detail-page`, `progress-marking` | `progress` (100 %) |
+| 7. Listado y detalle coinciden | `progress-contract` (coherencia) | `formations-page` (sin enlace propio), `progress-marking` | `progress` (mismo avance) |
+| 8. Recalcular tras cambiar el temario | `progress-recalc` | `progress-marking` | `progress` (borrar una completada) |
+| 9. Una lección nace pendiente | `progress-contract`, `progress-integrity`; lecciones previas a la migración, solo verificadas con una consulta de solo lectura | — | — |
+| 10. Rechazo 4xx y 404 | `progress-completion` (400, 404, 413, 415) | `progress-marking`, `syllabus-errors`, `syllabus.test` | — |
+| 11. Resultado incierto | `progress-completion` (500 sin detalles) | `progress-marking` (red, 500, 502, 503, 504 y 2xx inesperado), `syllabus-errors`, `syllabus.test` (15 s en el cliente) | — |
+| 12. Una operación a la vez | — | `progress-marking` | — |
+| 13. Control accesible y teclado | — | `progress-marking` (nombre, `aria-pressed`, símbolo y texto) | `progress` (Intro, Espacio y tabulador) |
+
+- **Comprobación manual de HU-03, 2026-12-26, hecha por el usuario** (tarea 6.3, con los pasos de la demo local de HU-03). Confirmó que marcar y desmarcar, la actualización de la próxima lección, la persistencia tras F5, la llegada al 100 %, la coincidencia entre el detalle y el listado, y el uso con Intro y Espacio **funcionaron**, sin detalle por punto ni indicación del navegador. **No comprobó manualmente** «Sin temario» (ni los bloques vacíos), el recálculo al borrar, el aviso de resultado incierto (red o 5xx) ni el límite de 15 s: solo tienen pruebas automáticas. La comprobación fue posterior a todos los cambios de código de HU-03 (no se ha tocado código después).
+- **Cierre de HU-03 (2026-12-26).** El usuario **aprobó HU-03** con la evidencia y las limitaciones documentadas; la aprobación consta en un comentario de KAN-7. KAN-7 y sus subtareas KAN-8 a KAN-11 pasaron por «En revisión» y están en «Completado» en Jira. El cambio de OpenSpec está archivado en `openspec/changes/archive/2026-12-26-hu-03-progress/` y sus specs se sincronizaron con `openspec/specs/` (nuevas `progress` y `progress-ui`; `formation-registry`, `syllabus`, `syllabus-ui` y `formation-registry-ui` actualizadas); no hay commits. Se conservan las limitaciones: lo que el usuario no probó a mano («Sin temario» y bloques vacíos, el recálculo al borrar, el aviso de resultado incierto); su comprobación manual fue anterior a la corrección del hallazgo 2 y no se repitió; el límite de 15 s solo en el cliente HTTP; solo Chromium y sin lectores de pantalla; y los hallazgos 1, 3 (no comprobado) y 4 de la revisión adversarial sin cambios.
+- **Limitaciones documentadas:** solo Chromium; sin lectores de pantalla ni conformidad de accesibilidad declarada; el nombre accesible `Completada: {título}` no repite el texto visible «Pendiente», que está fuera del botón y oculto a los lectores; el límite de 15 s solo se comprobó en el cliente HTTP, no en la interfaz; que las lecciones anteriores a la migración queden pendientes no tiene prueba automática (la columna se añadió sin valor por defecto y se comprobó con una consulta); el listado lee todas las lecciones de todas las formaciones (sin paginación) y no se ha medido; la comparación OpenAPI–README sigue siendo documental.
+
+**Revisión adversarial de HU-03 (2026-12-26).** Una revisión de solo lectura (agente `adversarial-reviewer`) contrastó la implementación con los 13 criterios de KAN-7 y las specs, y no encontró ningún incumplimiento. Señaló cinco puntos menores, con este tratamiento:
+
+| # | Hallazgo | Estado | Tratamiento |
+|---|---|---|---|
+| 2 | `parseProgress` no comprobaba la coherencia interna (más completadas que el total, porcentaje distinto del cálculo, próxima lección sin lecciones pendientes) | Confirmado leyendo el código | **Corregido.** El cliente lo rechaza como `invalid` (`parseProgress` y `parseProgressSummary`), con pruebas de esos casos y una mutación que las hace fallar. No cambia el contrato de la API. No se rechaza la combinación contraria (sin próxima lección aunque queden pendientes): no se pidió y no está en la spec del cliente |
+| 5 | `AGENTS.md` agrupa en «probada con pruebas automáticas» verificaciones de alcance muy distinto | Duda de redacción | **Corregido.** `AGENTS.md` remite a esta sección para el alcance real |
+| 1 | Todo 4xx distinto de 404 se muestra como «el cambio no se aplicó» y sin recargar (un 408 o un 429 de un proxy, por ejemplo, podría haber llegado a procesarse) | Confirmado leyendo el código; el backend propio solo emite 400, 404, 413 y 415 aquí | **Sin cambios.** Es lo que pide el criterio 10 (un 4xx es un rechazo) |
+| 3 | `findAll` y `findOne` leen formación, bloques y lecciones con un `include` anidado sin transacción: si Prisma los carga en consultas separadas, una carrera con mover o borrar podría dar durante una petición un avance distinto al del listado | **No comprobado**: no se verificó la estrategia de carga de Prisma 7.10.1 con `@prisma/adapter-pg` | **Sin cambios.** Se corrige solo en la siguiente lectura |
+| 4 | Marcar usa `updateMany` y `findUnique` sin transacción; las pruebas de carrera cubren antes y después de la escritura, no el orden entre los dos pasos | Sospecha leve; no se halló ningún fallo (si se borra entre los dos pasos, 404; marcar y desmarcar a la vez es idempotente: gana la última escritura) | **Sin cambios.** |
+
+Tras el cambio del hallazgo 2 se repitió Vitest completo (700 de 700, 14 archivos), lint, formato, compilación y Playwright `progress.spec.ts` y `formations.spec.ts` contra el backend real (20 de 20). La comprobación manual del usuario fue anterior a ese cambio y no se ha repetido; el backend no cambió.
+
 **Verificación de HU-02, 2026-12-26 (sobre el árbol de trabajo, sin commits).** Las pruebas del backend y de Playwright se ejecutaron una detrás de otra, con `db-test` levantado y migrado:
 
 | Comando | Dónde | Resultado |
@@ -810,7 +885,7 @@ Representa una formación del usuario. Solo `name` y `type` son obligatorios **[
 
 **Longitudes en la base de datos.** `VARCHAR(n)` nunca almacena más de `n` caracteres. En una escritura SQL directa, si el exceso está formado solo por espacios finales (U+0020), PostgreSQL trunca el texto a `n` sin error; cualquier otro exceso rechaza la escritura. La API no depende de ese comportamiento: recorta y valida las longitudes antes de escribir (sección 4).
 
-Relación: una formación tiene de 0 a N bloques (1:N). Si no tiene bloques ni lecciones, la formación es válida. «Mis formaciones» no muestra ningún indicador del temario ([KAN-2](https://technanobig.atlassian.net/browse/KAN-2), criterio 11); su detalle muestra el estado vacío con «Añadir bloque», y HU-03 mostrará «Sin temario» en lugar del porcentaje de avance.
+Relación: una formación tiene de 0 a N bloques (1:N). Si no tiene bloques ni lecciones, la formación es válida. Con HU-03, «Mis formaciones» y el detalle muestran el avance de la formación: un porcentaje o, si no tiene lecciones (con o sin bloques vacíos), «Sin temario» en lugar del porcentaje ([KAN-7](https://technanobig.atlassian.net/browse/KAN-7)). El detalle de una formación sin bloques muestra además el estado vacío con «Añadir bloque».
 
 **Enum `FormationType`:**
 
@@ -854,7 +929,7 @@ Unidad mínima del temario. Es lo que se marca como completado.
 | `title` / `title` | VARCHAR(200) | NOT NULL, 1–200 caracteres | Título de la lección. |
 | `description` / `description` | TEXT | NULL | Detalle y subtítulos internos de la lección. |
 | `position` / `position` | INTEGER | NOT NULL, ≥ 0, UNIQUE (`block_id`, `position`) | Orden dentro del bloque. |
-| `completedAt` / `completed_at` | TIMESTAMPTZ | NULL | Fecha en que se marcó como completada; `NULL` = pendiente. **No existe todavía**: la añadirá la migración de HU-03 (HU-02 no la usa y la API la rechaza como campo no previsto). |
+| `completedAt` / `completed_at` | TIMESTAMPTZ | NULL | Fecha en que se marcó como completada; `NULL` = pendiente. La añadió la migración `add_lesson_completed_at` (HU-03); las lecciones anteriores quedaron pendientes. La API no la expone (solo `completed`, booleano) y el `PATCH` de una lección la sigue rechazando como campo no previsto: se cambia con `PUT /lessons/{lessonId}/completion`. |
 | `createdAt` / `created_at` | TIMESTAMPTZ | NOT NULL | Fecha de alta. |
 | `updatedAt` / `updated_at` | TIMESTAMPTZ | NOT NULL | Última modificación. |
 
@@ -880,7 +955,7 @@ Relación: N:1 con Block. La relación con Formation es indirecta, a través del
 
 ## 4. Especificación de la API
 
-**[Acordado]** API REST documentada con OpenAPI. El contrato incluye los endpoints de formaciones (HU-01: crear y listar) y los del temario (HU-02: consultar una formación con su temario, y crear, editar, reordenar y eliminar bloques y lecciones). Los endpoints de avance (HU-03) y sugerencias (HU-04) se especificarán más adelante. [POR COMPLETAR]
+**[Acordado]** API REST documentada con OpenAPI. El contrato incluye los endpoints de formaciones (HU-01: crear y listar) los del temario (HU-02: consultar una formación con su temario, y crear, editar, reordenar y eliminar bloques y lecciones) y los del avance (HU-03: marcar y desmarcar una lección, y el avance y la próxima lección en el listado y en la consulta de una formación). Los endpoints de sugerencias (HU-04) se especificarán más adelante. [POR COMPLETAR]
 
 **Correspondencia de nombres.** Los campos JSON de la API coinciden con los campos del modelo Prisma `Formation` (sección 3.2): `id`, `name`, `type`, `category`, `institution`, `url`, `createdAt`, `updatedAt`. Solo cambia la columna física en snake_case.
 
@@ -903,7 +978,7 @@ Se recortan los espacios iniciales y finales solo de los valores de tipo string.
 
 Un campo opcional omitido, `null` o vacío tras recortar se devuelve como `null` en el recurso creado.
 
-**Temario (HU-02) [Acordado].** Las operaciones usan el identificador del elemento en la ruta; el temario de una formación se lee con `GET /formations/{formationId}`. El listado `GET /formations` no incluye el temario.
+**Temario (HU-02) [Acordado].** Las operaciones usan el identificador del elemento en la ruta; el temario de una formación se lee con `GET /formations/{formationId}`. El listado `GET /formations` no incluye el temario, pero sí el avance y la próxima lección de cada formación (HU-03).
 
 | Operación | Método y ruta | Cuerpo | Éxito |
 |---|---|---|---|
@@ -916,8 +991,9 @@ Un campo opcional omitido, `null` o vacío tras recortar se devuelve como `null`
 | Editar una lección | `PATCH /lessons/{lessonId}` | `{ title, description? }` | `200` con la lección |
 | Eliminar una lección | `DELETE /lessons/{lessonId}` | — | `204` |
 | Subir o bajar una lección | `POST /lessons/{lessonId}/move` | `{ direction }` | `204` |
+| Marcar o desmarcar una lección (HU-03) | `PUT /lessons/{lessonId}/completion` | `{ completed }` | `200` con la lección |
 
-- **Respuestas.** Un bloque es `{ id, title, lessons }` y una lección, `{ id, title, description }`, siempre en el orden del temario. La API no expone la posición ni las fechas del temario.
+- **Respuestas.** Un bloque es `{ id, title, lessons }` y una lección, `{ id, title, description, completed }`, siempre en el orden del temario. La API no expone la posición ni las fechas del temario.
 - **Título** (de bloque y de lección): obligatorio; se recorta; 1–200 caracteres Unicode. Vacío, solo espacios, ausente, `null` o de otro tipo se rechaza con `400`. También se exige al editar una lección.
 - **Descripción de una lección**: opcional; se recorta; sin longitud máxima propia (la limita el tamaño del cuerpo). Omitida, `null`, `""` o solo espacios se guarda como `null`. Al editar, una descripción omitida conserva su valor y `null` o vacía la borra.
 - **Texto.** Las mismas reglas que en las formaciones: un valor que no sea texto se rechaza sin convertirlo, y U+0000 o un carácter suplente suelto se rechazan con `400`.
@@ -928,13 +1004,22 @@ Un campo opcional omitido, `null` o vacío tras recortar se devuelve como `null`
 - **Simultaneidad.** Las operaciones que añaden o mueven elementos del mismo padre se serializan: dos peticiones a la vez no producen posiciones repetidas. Si otra petición elimina el elemento o su vecino mientras se mueve, el movimiento responde `404` y no cambia nada.
 - **Decisiones aceptadas por el usuario (2026-12-26).** Un identificador no válido responde `404`, igual que uno inexistente; subir o bajar fuera de los extremos responde `409`; la descripción de una lección no tiene máximo propio (solo el del cuerpo); y el temario reutiliza las reglas de texto y el límite de espera de 15 s de HU-01.
 
+**Avance (HU-03) [Acordado].** Marcar y desmarcar es una operación propia (`PUT /lessons/{lessonId}/completion`); el `PATCH` de una lección sigue rechazando `completedAt`.
+
+- **Marcar.** El cuerpo es `{ "completed": boolean }`: `completed` es obligatorio y booleano, sin convertir otros tipos (`"true"`, `1`, `0` o `null` responden `400`). Cualquier otra clave, incluidas `completedAt`, `id` y `position`, se rechaza con `400`; otro `Content-Type`, con `415`; y un cuerpo de más de 102400 bytes, con `413`. Un identificador sin lección, o con formato no válido, responde `404`. La operación es idempotente: marcar una lección completada o desmarcar una pendiente responde `200` sin cambios (marcar conserva la fecha original). Si otra petición elimina la lección mientras se marca, la respuesta es `404`, no `500`.
+- **Estado.** Toda lección que devuelve la API lleva `completed` (booleano). Una lección nueva nace pendiente y las que existían antes de la migración quedan pendientes. La API no expone la fecha de completado (`completed_at`).
+- **Avance.** `progress` es `{ totalLessons, completedLessons, percentage }`. `percentage` es el entero que resulta de redondear hacia abajo `completedLessons × 100 / totalLessons` y es `null` si no hay lecciones (incluida una formación con solo bloques vacíos). Se calcula en cada consulta y no se guarda.
+- **Próxima lección.** `nextLesson` es `{ id, title, blockId, blockTitle }` de la primera lección sin completar según el orden de los bloques y de sus lecciones, aunque haya completadas después, o `null` si no hay ninguna pendiente.
+- **Dónde.** `GET /formations` (cada elemento) y `GET /formations/{formationId}` incluyen `progress` y `nextLesson` con el mismo cálculo. `POST /formations` no cambia: devuelve los ocho campos de la formación.
+- **Recálculo.** Eliminar una lección o un bloque, o subir y bajar elementos, cambian el avance y la próxima lección en la siguiente consulta. Editar el título o la descripción de una lección no cambia su estado.
+
 ```yaml
 openapi: 3.0.3
 info:
   title: Nivelia API
   version: 0.1.0
   description: >
-    Contrato de las formaciones (HU-01) y de su temario de bloques y lecciones (HU-02).
+    Contrato de las formaciones (HU-01), de su temario de bloques y lecciones (HU-02) y del avance de sus lecciones (HU-03).
 paths:
   /formations:
     post:
@@ -1028,7 +1113,9 @@ paths:
       summary: Listar formaciones («Mis formaciones»)
       description: >
         Devuelve todas las formaciones registradas, ordenadas por `createdAt`
-        descendente (las más recientes primero). Sin paginación en el MVP.
+        descendente (las más recientes primero). Cada elemento incluye su avance
+        (`progress`) y su próxima lección pendiente (`nextLesson`), pero no su
+        temario. Sin paginación en el MVP.
       responses:
         '200':
           description: Listado de formaciones (puede estar vacío).
@@ -1037,7 +1124,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Formation'
+                  $ref: '#/components/schemas/FormationListItem'
               example:
                 - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b0c
                   name: AI4Devs
@@ -1047,12 +1134,22 @@ paths:
                   url: null
                   createdAt: '2026-11-16T10:00:00.000Z'
                   updatedAt: '2026-11-16T10:00:00.000Z'
+                  progress:
+                    totalLessons: 2
+                    completedLessons: 1
+                    percentage: 50
+                  nextLesson:
+                    id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b03
+                    title: Ejercicio guiado
+                    blockId: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b01
+                    blockTitle: Módulo 1
         '500':
           $ref: '#/components/responses/InternalError'
   /formations/{formationId}:
     get:
       description: >-
-        Devuelve la formación con sus bloques en orden y, en cada bloque, sus lecciones en orden.
+        Devuelve la formación con su avance (`progress`), su próxima lección pendiente (`nextLesson`) y
+        sus bloques en orden y, en cada bloque, sus lecciones en orden, con su estado `completed`.
         `blocks` es `[]` si no tiene temario. Un identificador sin formación, o con formato no válido,
         responde 404.
       operationId: getFormation
@@ -1079,6 +1176,15 @@ paths:
                 url: null
                 createdAt: '2026-11-16T10:00:00.000Z'
                 updatedAt: '2026-11-16T10:00:00.000Z'
+                progress:
+                  totalLessons: 2
+                  completedLessons: 1
+                  percentage: 50
+                nextLesson:
+                  id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b03
+                  title: Ejercicio guiado
+                  blockId: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b01
+                  blockTitle: Módulo 1
                 blocks:
                   - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b01
                     title: Módulo 1
@@ -1088,9 +1194,11 @@ paths:
                         description: |-
                           Qué es un prompt
                           Buenas prácticas
+                        completed: true
                       - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b03
                         title: Ejercicio guiado
                         description: null
+                        completed: false
                   - id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b04
                     title: Módulo 2
                     lessons: []
@@ -1395,6 +1503,53 @@ paths:
       summary: Subir o bajar una lección una posición
       tags:
         - Syllabus
+  /lessons/{lessonId}/completion:
+    put:
+      description: >-
+        `completed: true` la marca como completada y `completed: false` la devuelve a pendiente. Es
+        idempotente: repetir el mismo valor responde `200` y no cambia nada. No cambia su posición ni
+        su bloque. Un identificador sin lección, o con formato no válido, responde 404.
+      operationId: setLessonCompletion
+      parameters:
+        - name: lessonId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCompletionRequest'
+            example:
+              completed: true
+      responses:
+        '200':
+          description: La lección.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+              example:
+                id: 3f1c2b9e-6a4d-4c8e-9b1a-2d5e7f8a9b03
+                title: Ejercicio guiado
+                description: null
+                completed: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Marcar o desmarcar una lección como completada
+      tags:
+        - Progress
 components:
   schemas:
     FormationType:
@@ -1469,6 +1624,90 @@ components:
         updatedAt:
           type: string
           format: date-time
+    Progress:
+      type: object
+      properties:
+        totalLessons:
+          type: integer
+          minimum: 0
+        completedLessons:
+          type: integer
+          minimum: 0
+        percentage:
+          type: integer
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: >-
+            Lecciones completadas sobre el total, redondeado hacia abajo. `null` si la formación no
+            tiene lecciones.
+      required:
+        - totalLessons
+        - completedLessons
+        - percentage
+    NextLesson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        blockId:
+          type: string
+          format: uuid
+        blockTitle:
+          type: string
+      required:
+        - id
+        - title
+        - blockId
+        - blockTitle
+    FormationListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/FormationType'
+        category:
+          type: string
+          nullable: true
+        institution:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        progress:
+          $ref: '#/components/schemas/Progress'
+        nextLesson:
+          nullable: true
+          description: >-
+            Primera lección pendiente según el orden del temario; `null` si no hay ninguna pendiente.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/NextLesson'
+      required:
+        - id
+        - name
+        - type
+        - category
+        - institution
+        - url
+        - createdAt
+        - updatedAt
+        - progress
+        - nextLesson
     Lesson:
       type: object
       properties:
@@ -1480,10 +1719,14 @@ components:
         description:
           type: string
           nullable: true
+        completed:
+          type: boolean
+          description: Si la lección está marcada como completada.
       required:
         - id
         - title
         - description
+        - completed
     Block:
       type: object
       properties:
@@ -1525,6 +1768,15 @@ components:
         updatedAt:
           type: string
           format: date-time
+        progress:
+          $ref: '#/components/schemas/Progress'
+        nextLesson:
+          nullable: true
+          description: >-
+            Primera lección pendiente según el orden del temario; `null` si no hay ninguna pendiente.
+          type: object
+          allOf:
+            - $ref: '#/components/schemas/NextLesson'
         blocks:
           type: array
           items:
@@ -1538,6 +1790,8 @@ components:
         - url
         - createdAt
         - updatedAt
+        - progress
+        - nextLesson
         - blocks
     CreateBlockRequest:
       type: object
@@ -1618,6 +1872,16 @@ components:
           description: UP sube una posición y DOWN la baja, intercambiando con su vecino.
       required:
         - direction
+      additionalProperties: false
+    SetCompletionRequest:
+      type: object
+      properties:
+        completed:
+          type: boolean
+          description: >-
+            `true` marca la lección como completada y `false` la devuelve a pendiente. Es obligatorio.
+      required:
+        - completed
       additionalProperties: false
     ErrorResponse:
       type: object
@@ -1722,7 +1986,7 @@ Criterios de aceptación:
 5. **Dado que** escribo una URL que no empieza por `http://` o `https://`, **cuando** intento guardar, **entonces** se muestra un error de formato y no se crea la formación.
 6. El selector de tipo ofrece exactamente: Curso, Programa especializado, Diplomado, Maestría, Doctorado, Ruta de autoestudio y Otro.
 7. **Dado que** una formación tiene URL, **cuando** pulso el enlace a la formación original, **entonces** la formación original se abre en una pestaña nueva. (El nombre de la formación enlaza al detalle, ver HU-02.) Si no tiene URL, no se muestra enlace.
-8. **[Sustituido por HU-02, KAN-2 criterio 11]** Antes de HU-02, una formación sin temario mostraba «Sin temario» en el listado. Ahora las tarjetas de «Mis formaciones» no muestran ningún texto ni indicador sobre el temario.
+8. **[Sustituido por HU-02, KAN-2 criterio 11]** Antes de HU-02, una formación sin temario mostraba «Sin temario» en el listado. Con HU-02 se retiró y, con HU-03, las tarjetas de «Mis formaciones» muestran el avance de la formación, y «Sin temario» solo como estado de ese avance cuando no hay lecciones.
 9. **Dado que** no tengo formaciones, **cuando** abro «Mis formaciones», **entonces** veo un estado vacío con la acción «Añadir formación».
 
 **Historia de Usuario 2 — HU-02: Organizar el temario**
@@ -1745,7 +2009,7 @@ Criterios de aceptación:
 8. **Eliminar una lección.** Al eliminar una lección, la aplicación pide confirmación. Si confirmo, se elimina solo esa lección y el resto del bloque y del temario queda igual. Si cancelo, no cambia nada.
 9. **Título obligatorio.** No se puede guardar un bloque ni una lección con el título vacío o solo con espacios. Se indica qué campo falla. El máximo es de 200 caracteres.
 10. **Solo dos niveles.** No existe forma de anidar bloques ni lecciones. Los subtítulos internos se escriben en la descripción de la lección.
-11. **Listado sin texto fijo.** En «Mis formaciones», las tarjetas dejan de mostrar el texto fijo «Sin temario». Si una formación no tiene bloques, su detalle muestra el estado vacío con la acción «Añadir bloque».
+11. **Listado sin texto fijo.** En «Mis formaciones», las tarjetas dejan de mostrar el texto fijo «Sin temario» (HU-03 vuelve a mostrarlo, pero como estado del avance: criterio 4 de KAN-7). Si una formación no tiene bloques, su detalle muestra el estado vacío con la acción «Añadir bloque».
 
 Queda fuera de HU-02: mover lecciones entre bloques, editar o borrar la formación, el avance (HU-03), las sugerencias (HU-04) y pegar un índice en texto.
 
@@ -1755,15 +2019,21 @@ Queda fuera de HU-02: mover lecciones entre bloques, editar o borrar la formaci�
 > **quiero** marcar las lecciones que terminé y ver mi avance y la próxima lección pendiente,
 > **para** continuar desde donde lo dejé.
 
-Criterios de aceptación:
+Criterios de aceptación (los 13 de [KAN-7](https://technanobig.atlassian.net/browse/KAN-7), que sustituyen a los siete de la Entrega 1):
 
-1. **Dado que** una lección está pendiente, **cuando** la marco como completada, **entonces** queda marcada y el cambio se mantiene al recargar la página.
-2. **Dado que** una lección está completada, **cuando** la desmarco, **entonces** vuelve a estar pendiente.
-3. **Dado que** una formación tiene 10 lecciones y 4 completadas, **cuando** consulto el avance, **entonces** veo 40 %.
-4. **Dado que** una formación no tiene lecciones, **cuando** consulto el avance, **entonces** veo «Sin temario» en lugar de un porcentaje.
-5. **Dado que** hay lecciones pendientes, **cuando** consulto la formación, **entonces** veo como próxima lección la primera pendiente según el orden de bloques y lecciones, aunque haya lecciones completadas después de ella.
-6. **Dado que** todas las lecciones están completadas, **cuando** consulto la formación, **entonces** veo 100 % y no se muestra próxima lección pendiente.
-7. El avance y la próxima lección pendiente se ven en «Mis formaciones» y en el detalle de la formación.
+1. **Dado que** una lección está pendiente, **cuando** la marco como completada, **entonces** se muestra completada y sigue así tras recargar.
+2. **Dado que** una lección está completada, **cuando** la desmarco, **entonces** vuelve a pendiente, también tras recargar. Desmarcar no pide confirmación.
+3. **Dado que** una formación tiene 10 lecciones y 4 completadas, **cuando** consulto el avance, **entonces** veo «40 %». Con 1 de 3 veo «33 %» (se redondea hacia abajo).
+4. **Dado que** una formación no tiene lecciones (incluidas las que solo tienen bloques vacíos), **cuando** consulto el avance, **entonces** veo «Sin temario» en lugar de un porcentaje y no hay próxima lección.
+5. **Dado que** hay lecciones pendientes, **cuando** consulto la formación, **entonces** veo como próxima lección la primera pendiente según el orden de bloques y lecciones, aunque haya completadas después. Se muestran su título y el de su bloque.
+6. **Dado que** todas las lecciones están completadas, **cuando** consulto la formación, **entonces** veo «100 %» y no se muestra próxima lección pendiente.
+7. El avance y la próxima lección pendiente se ven en «Mis formaciones» y en el detalle, y coinciden para la misma formación. En «Mis formaciones» la próxima lección es texto, sin enlace propio.
+8. El avance y la próxima lección se recalculan tras cualquier cambio del temario: si borro una lección o un bloque, o muevo una lección, reflejan el temario actual. Editar el título o la descripción de una lección no cambia su estado.
+9. Una lección nueva nace pendiente. Las lecciones que ya existían antes de la migración quedan pendientes.
+10. **Rechazo de la API y «no encontrada».** **Dado que** la API responde al marcar o desmarcar con un error de cliente (4xx), **cuando** ocurre, **entonces** veo un aviso de que la API rechazó el cambio y el estado mostrado no cambia. Si la respuesta es «no encontrada» (`404`), el detalle se recarga y avisa, como en HU-02.
+11. **Resultado incierto.** **Dado que** se pierde la conexión, se agota el tiempo de espera (15 s) o la API responde con un error 5xx al marcar o desmarcar, **cuando** ocurre, **entonces** veo un aviso que dice que no se sabe si el cambio se guardó, con la opción de recargar el detalle. No se reintenta automáticamente, no se recarga solo y no se afirma que el servidor no guardó el cambio.
+12. Marcar y desmarcar sigue la regla de una operación a la vez: con una en curso, los controles son `aria-disabled` y abrir otro formulario o confirmación se ignora.
+13. Cada lección tiene un control con nombre accesible que indica a qué lección pertenece. Se puede operar con teclado y el estado completado no se comunica solo con el color. (La comprobación se limita a lo probado; no se declara conformidad de accesibilidad.)
 
 **Historia de Usuario 4 — HU-04: Recibir sugerencias de proyectos de práctica**
 
@@ -1860,7 +2130,7 @@ Esta sección describe el plan de trabajo de HU-01. HU-02 se gestiona en Jira (p
 - **Dependencias:** Ticket 2 (o un mock del contrato de la sección 4 para avanzar en paralelo); proyecto Vite con Tailwind CSS 4 y shadcn/ui configurado.
 - **Tareas:**
   1. Crear un cliente HTTP con `createFormation` y `listFormations`, y los tipos TypeScript derivados del contrato.
-  2. Vista «Mis formaciones»: carga `GET /formations`; muestra nombre, tipo (etiqueta en español), institución o plataforma, categoría, «Sin temario» (HU-02 lo retiró: ya no hay texto sobre el temario y el nombre enlaza al detalle) y un enlace a la URL si existe (pestaña nueva, `rel="noopener noreferrer"`); estado de carga, estado vacío y estado de error.
+  2. Vista «Mis formaciones»: carga `GET /formations`; muestra nombre, tipo (etiqueta en español), institución o plataforma, categoría, el avance y la próxima lección (HU-03; «Sin temario» si no hay lecciones; HU-02 había retirado el texto fijo) y un enlace a la URL si existe (pestaña nueva, `rel="noopener noreferrer"`); estado de carga, estado vacío y estado de error.
   3. Formulario «Añadir formación» con componentes de shadcn/ui: Nombre, Tipo de formación (selector con los siete valores), Categoría temática, Institución o plataforma y URL; validación en el cliente coherente con la sección 4.
   4. Al guardar: deshabilitar el botón mientras se envía, mostrar los errores `400` junto a cada campo, y en caso de éxito cerrar o limpiar el formulario y actualizar el listado.
   5. Prueba de extremo a extremo del flujo completo.

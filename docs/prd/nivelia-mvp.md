@@ -123,7 +123,7 @@ El usuario marca y desmarca lecciones como completadas y ve el porcentaje de
 avance y la próxima lección pendiente, en «Mis formaciones» y en el detalle.
 Los criterios completos están en KAN-7 y no se repiten aquí.
 
-### 5.4 Recibir sugerencias de IA (HU-04, implementada con IA simulada)
+### 5.4 Recibir sugerencias de IA (HU-04, comprobada con Ollama real y aprobada para la demo local)
 
 El usuario pide ideas de proyectos de práctica basadas en las lecciones que
 completó (de 1 a 3, cada una con título, descripción breve, resultado esperado
@@ -131,10 +131,15 @@ y las lecciones que la respaldan) y recibe un aviso: completar lecciones no
 demuestra dominio. La IA es un **Ollama local en Docker**; los datos no salen
 del equipo. Hay un límite de 10 peticiones de generación por hora, informado
 junto al botón. Sin Ollama o sin el modelo, solo las sugerencias quedan
-indisponibles. Está implementada y probada con IA simulada; falta aprobarla y
-**comprobarla con el modelo real**, que es su condición de cierre. Los criterios
-completos están en KAN-12 y los valores (modelo, esperas, límite, tamaño) son
-iniciales y no están medidos.
+indisponibles. Está implementada y probada con IA simulada y con un Ollama falso;
+se **comprobó con el modelo real el 2026-12-26** (README §2.6) y el usuario la
+**aprobó para la demo local**. Los criterios completos están en KAN-12. Los valores
+(modelo `qwen3:1.7b-q4_K_M`, esperas de 300 s en el backend y 315 s en el navegador,
+10 peticiones por hora, 12 000 caracteres) fueron iniciales y se midieron: los 90 s
+iniciales resultaron insuficientes; con una entrada de 11 898 caracteres, Ollama tardó
+243 s y en otra ejecución 335 s, y pidiendo una sola idea breve 175 s (una muestra); 300 s
+no bastó siempre. La cancelación durante la lectura del *prompt* no está comprobada y la
+exclusividad no está garantizada tras un timeout (limitación aceptada).
 
 ## 6. Requisitos funcionales
 
@@ -191,7 +196,7 @@ HU-04 de README §5, son la referencia detallada.
 - **RF-17.** El avance y la próxima lección pendiente se ven en «Mis
   formaciones» y en el detalle.
 
-### Sugerencias (HU-04, implementados con IA simulada)
+### Sugerencias (HU-04, implementados, comprobados con Ollama real y aprobados para la demo local)
 
 - **RF-18.** Si la formación tiene al menos una lección completada, el
   usuario puede pedir sugerencias y recibe de una a tres ideas de proyecto (a la IA se le pide una sola idea breve),
@@ -231,8 +236,8 @@ HU-04 de README §5, son la referencia detallada.
 
 **Pendientes o sin verificar:**
 
-- **[PENDIENTE]** Valor del límite de peticiones de IA (RNF-08).
-- **[PENDIENTE]** Proveedor y modelo de IA, y su costo asumible.
+- **Resuelto (2026-12-26).** Límite de peticiones de IA (RNF-08): 10 por hora, global y en memoria. Proveedor y modelo: Ollama local y `qwen3:1.7b-q4_K_M`, sin costo por uso (README §2.6).
+- **[PENDIENTE]** Despliegue: no hay en esta entrega; la evidencia es el repositorio con instalación y verificación local.
 - RNF-05 (límite de espera de 15 s) se aplica también al temario (decisión
   aceptada el 2026-12-26).
 - **[SUPUESTO]** Que RNF-06 (teclado y pantallas pequeñas) se aplica también a
@@ -258,7 +263,7 @@ Los criterios son de funcionamiento: qué se observaría y cómo se comprobaría
 | Con 10 lecciones y 4 completadas, el avance es 40 %; sin lecciones, «Sin temario»; con todas, 100 % sin próxima lección | Pruebas del cálculo y comprobación en pantalla | Cubierto por pruebas automáticas (README §2.6) y comprobado manualmente por el usuario (40 %, 100 %; no probó «Sin temario») |
 | Cada sugerencia cita solo lecciones existentes y completadas | Pruebas con datos conocidos | Cubierto con IA simulada y con un Ollama falso (README §2.6); con el modelo real (2026-12-26) las ideas son utilizables pero genéricas, con una muestra de solo 2 respuestas (README §2.6) |
 | Sin lecciones completadas no se pide una sugerencia; si la IA falla, hay reintento y nada cambia | Pruebas con la IA simulada y comprobación manual | Cubierto con IA simulada y con un Ollama falso; sin comprobación manual del usuario |
-| El usuario retoma una formación desde su próxima lección pendiente sin mirar la plataforma de origen | Demostración guiada del recorrido completo | Pendiente: HU-02 y HU-03 están implementadas; falta la demostración guiada y la revisión manual de HU-03 |
+| El usuario retoma una formación desde su próxima lección pendiente sin mirar la plataforma de origen | Demostración guiada del recorrido completo | Parcial: HU-02 y HU-03 están implementadas y aprobadas, y el usuario comprobó a mano cada una (2026-12-26; HU-03: marcar y desmarcar, próxima lección, persistencia tras F5, 100 %, coincidencia entre detalle y listado, Intro y Espacio; sin «Sin temario», recálculo al borrar ni aviso incierto; anterior a la corrección del hallazgo 2, README §2.6). No hay registro de una demostración guiada del recorrido completo |
 
 - **[PENDIENTE]** Cómo se juzga que una sugerencia es útil, más allá de que
   cumpla las reglas verificables de arriba.
@@ -285,8 +290,8 @@ Los criterios son de funcionamiento: qué se observaría y cómo se comprobaría
   otra historia. KAN-2 solo lo saca de HU-02.
 - **[PENDIENTE]** Lo mismo para mover lecciones entre bloques.
 - **[PENDIENTE]** Pegar un índice en texto: el README lo marca opcional.
-- **[PENDIENTE]** Proveedor y modelo de IA, y límite de peticiones.
-- **[PENDIENTE]** Despliegue, URL del proyecto y herramienta de CI/CD.
+- **Resuelto (2026-12-26).** Proveedor y modelo de IA, y límite de peticiones (ver 5.4).
+- **Resuelto para esta entrega.** No hay despliegue ni URL del proyecto: la evidencia es el repositorio accesible con instalación y verificación local. La herramienta de CI/CD sigue sin definir.
 
 ### Decisiones resueltas
 

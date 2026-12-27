@@ -33,11 +33,13 @@ Nivelia es una aplicación web para personas que estudian en distintas plataform
 
 ### **0.4. URL del proyecto:**
 
-Aún no hay URL de despliegue. [POR COMPLETAR]
+Nivelia no tiene URL de despliegue: no se despliega en esta entrega. La evidencia elegida es el repositorio accesible (§0.5), con instalación y verificación local (§1.4 y §2.6). No hay vídeo ni capturas del producto.
 
 ### 0.5. URL o archivo comprimido del repositorio
 
-[POR COMPLETAR]
+https://github.com/dimas-ccahua/AI4Devs-finalproject
+
+**Rama de entrega:** `final-project-dg`. Las ramas `feature/entrega-1-dg` y `feature/entrega-2-dg` corresponden a las Entregas 1 y 2.
 
 ---
 
@@ -138,7 +140,7 @@ Enfoque propuesto:
 
 ### **1.3. Diseño y experiencia de usuario:**
 
-La interfaz de HU-01 («Mis formaciones» y «Añadir formación») está implementada. HU-02 añade el detalle de formación (`/formations/:formationId`) con el temario editable: está implementada, probada con pruebas automáticas, comprobada manualmente por el usuario el 2026-12-26 (alcance exacto en la sección 2.6) y aprobada por el usuario el mismo día. [POR COMPLETAR: capturas o vídeo del flujo]
+La interfaz de HU-01 («Mis formaciones» y «Añadir formación») está implementada. HU-02 añade el detalle de formación (`/formations/:formationId`) con el temario editable: está implementada, probada con pruebas automáticas, comprobada manualmente por el usuario el 2026-12-26 (alcance exacto en la sección 2.6) y aprobada por el usuario el mismo día. En esta entrega no hay capturas ni vídeo del flujo: la evidencia es el repositorio con las instrucciones de instalación y verificación local (§1.4 y §2.6).
 
 **Recorrido previsto [Acordado]:**
 
@@ -160,7 +162,7 @@ flowchart LR
 
 - **Mis formaciones**: listado con nombre, tipo, institución o plataforma, avance y acceso a la URL original. Muestra un estado vacío con la acción «Añadir formación».
 - **Añadir formación**: formulario con validación en línea de los campos obligatorios.
-- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; HU-03 (implementada) aporta el avance, la próxima lección y el marcado de cada lección; HU-04 (implementada con IA simulada; su comprobación con el modelo real está pendiente) añade la sección de sugerencias.
+- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; HU-03 (implementada) aporta el avance, la próxima lección y el marcado de cada lección; HU-04 (implementada, comprobada con el modelo real y aprobada por el usuario el 2026-12-26 para la entrega local, §2.6) añade la sección de sugerencias.
 
 ### **1.4. Instrucciones de instalación:**
 
@@ -204,7 +206,7 @@ Las sugerencias usan **Ollama en Docker, solo con CPU**. Es opcional: sin ella, 
 
 - **Puerto.** El servicio publica el **11435** (`OLLAMA_PORT` en el `.env` de la raíz), solo en `127.0.0.1`. El 11434 se deja libre a propósito: es el de un Ollama instalado en el equipo, que Nivelia no usa ni detiene. Si cambias `OLLAMA_PORT`, cambia también `AI_BASE_URL` en `backend/.env`.
 - **Variables** (todas opcionales, con estos valores por defecto; ver `backend/.env.example` y `frontend/.env.example`): `AI_BASE_URL` (`http://127.0.0.1:11435`), `AI_MODEL` (`qwen3:1.7b-q4_K_M`), `AI_TIMEOUT_MS` (300000), `AI_RATE_LIMIT_MAX` (10), `AI_RATE_LIMIT_WINDOW_MS` (3600000), `AI_MAX_INPUT_CHARS` (12000), `AI_NUM_CTX` (8192) y `VITE_AI_TIMEOUT_MS` (315000). Sin claves de API.
-- **Requisitos MEDIDOS el 2026-12-26** en un equipo de 8 núcleos y 31 GiB de RAM, solo CPU, con Ollama 0.40.26 y `qwen3:1.7b-q4_K_M` (detalle y límites de la medida en §2.6, «Comprobación con el modelo real»): **disco** 8,65 GB de imagen y 1,3 GB de modelos (≈10 GB); **memoria** del contenedor 267 MiB en reposo y **2,7 a 3,2 GiB** con el modelo cargado (`ollama ps`: 2,4 GB, 100 % CPU, contexto 8192); **latencia** de 67 a 79 s con entradas pequeñas y **243 s** con una de 11 898 caracteres: **los 90 s iniciales no bastaban**: el usuario acordó **300 s (backend, `AI_TIMEOUT_MS`) y 315 s (navegador, `VITE_AI_TIMEOUT_MS`)** como valores iniciales, y con ellos la misma entrada tardó 243 s y, en otra ejecución, **335 s** (§2.6). **`AI_TIMEOUT_MS` por encima de 300000 no tiene efecto** hoy (límite de cabeceras de `fetch`, §2.6). Un 404 de Ollama con un modelo inexistente se comprobó con esta versión.
+- **Requisitos MEDIDOS el 2026-12-26** en un equipo de 8 núcleos y 31 GiB de RAM, solo CPU, con Ollama 0.40.26 y `qwen3:1.7b-q4_K_M` (detalle y límites de la medida en §2.6, «Comprobación con el modelo real»): **disco** 8,65 GB de imagen y 1,3 GB de modelos (≈10 GB); **memoria** del contenedor 267 MiB en reposo y **2,7 a 3,2 GiB** con el modelo cargado (`ollama ps`: 2,4 GB, 100 % CPU, contexto 8192); **latencia** de 67 a 79 s con entradas pequeñas y **243 s** con una de 11 898 caracteres: **los 90 s iniciales, que eran el valor inicial propuesto, resultaron insuficientes**: el usuario acordó **300 s (backend, `AI_TIMEOUT_MS`) y 315 s (navegador, `VITE_AI_TIMEOUT_MS`)** como valores iniciales, y con ellos la misma entrada tardó 243 s y, en otra ejecución, **335 s** (§2.6). **`AI_TIMEOUT_MS` por encima de 300000 no tiene efecto** hoy (límite de cabeceras de `fetch`, §2.6). Un 404 de Ollama con un modelo inexistente se comprobó con esta versión.
 - **Contador del límite.** Es global y está en memoria: **reiniciar el backend lo pone a cero**.
 - La aceleración por GPU queda fuera de esta entrega.
 
@@ -388,7 +390,7 @@ flowchart LR
     FE -- "HTTP / JSON (REST)" --> API["API NestJS<br/>TypeScript sobre Node.js<br/>Documentación OpenAPI"]
     API --> ORM["Prisma ORM<br/>(cliente + migraciones)"]
     ORM --> DB[("PostgreSQL")]
-    API -. "Sugerencias de proyectos<br/>(HU-04, IA simulada)" .-> IA["Ollama local en Docker<br/>(candidato qwen3:1.7b-q4_K_M)"]
+    API -. "Sugerencias de proyectos<br/>(HU-04)" .-> IA["Ollama local en Docker<br/>(candidato qwen3:1.7b-q4_K_M)"]
 ```
 
 **Patrón [Propuesta].** Aplicación cliente-servidor con una SPA y una API REST organizada como monolito modular en NestJS. Cada módulo de dominio (`formations`, `syllabus`, `suggestions`) sigue la separación de capas controlador → servicio → acceso a datos con Prisma.
@@ -415,9 +417,9 @@ flowchart LR
 | API | NestJS + TypeScript sobre Node.js | Backend organizado como monolito modular. Expone los endpoints REST, valida las entradas, aplica las reglas de negocio —como calcular el avance o identificar la próxima lección pendiente— y documenta el contrato con OpenAPI. |
 | Acceso a datos | Prisma | Define el esquema y las migraciones, y proporciona al backend un cliente tipado para acceder a PostgreSQL. |
 | Base de datos | PostgreSQL | Almacena las formaciones, sus bloques y lecciones, y el estado de avance de cada lección. |
-| Servicio de IA | Ollama local en Docker; modelo candidato `qwen3:1.7b-q4_K_M` (Apache 2.0) | Genera sugerencias de proyectos de práctica a partir de las lecciones marcadas como completadas y explica en cuáles se basa. Se invoca desde el backend (adaptador de Ollama detrás de un puerto, con una IA simulada para las pruebas); el navegador solo se comunica con la API de Nivelia. |
+| Servicio de IA | Ollama local en Docker; modelo `qwen3:1.7b-q4_K_M` (Apache 2.0; acordado y comprobado con Ollama real, §2.6) | Genera sugerencias de proyectos de práctica a partir de las lecciones marcadas como completadas y explica en cuáles se basa. Se invoca desde el backend (adaptador de Ollama detrás de un puerto, con una IA simulada para las pruebas); el navegador solo se comunica con la API de Nivelia. |
 
-**Decisión de HU-04 [Acordado, 2026-12-26]:** proveedor **Ollama local en Docker**, solo CPU, con el modelo `qwen3:1.7b-q4_K_M` como candidato inicial (licencia Apache 2.0, comprobada en Hugging Face y en la biblioteca de Ollama). El modelo y los valores de espera, límite y tamaño son **iniciales y no están medidos**: la comprobación con el modelo real (§2.6) los confirma o los corrige. Lo verificado en la documentación oficial: la API admite `think` (`false` pide no devolver razonamiento) y `options.num_ctx`; el contexto por defecto de Ollama es de 4k tokens. **No está documentado** el error de Ollama cuando falta el modelo (se trata el `404` como «modelo ausente» por convención) ni qué ocurre si el texto supera el contexto.
+**Decisión de HU-04 [Acordado, 2026-12-26]:** proveedor **Ollama local en Docker**, solo CPU, con el modelo `qwen3:1.7b-q4_K_M` como modelo inicial (licencia Apache 2.0, comprobada en Hugging Face y en la biblioteca de Ollama). El modelo y los valores de espera, límite y tamaño fueron **iniciales**; se midieron con el modelo real el 2026-12-26 (§2.6): los 90 s de espera iniciales resultaron insuficientes y el usuario acordó 300 s (backend) y 315 s (navegador), con las limitaciones medidas allí (300 s no bastó en todas las ejecuciones con tres ideas), y mantuvo el modelo y el máximo de 12 000 caracteres. Lo verificado en la documentación oficial: la API admite `think` (`false` pide no devolver razonamiento) y `options.num_ctx`; el contexto por defecto de Ollama es de 4k tokens. **No está documentado** el error de Ollama cuando falta el modelo (se trata el `404` como «modelo ausente» por convención) ni qué ocurre si el texto supera el contexto.
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
@@ -848,7 +850,7 @@ Plan de pruebas del MVP.
 | 12. Una operación a la vez | — | `progress-marking` | — |
 | 13. Control accesible y teclado | — | `progress-marking` (nombre, `aria-pressed`, símbolo y texto) | `progress` (Intro, Espacio y tabulador) |
 
-- **Comprobación manual de HU-03, 2026-12-26, hecha por el usuario** (tarea 6.3, con los pasos de la demo local de HU-03). Confirmó que marcar y desmarcar, la actualización de la próxima lección, la persistencia tras F5, la llegada al 100 %, la coincidencia entre el detalle y el listado, y el uso con Intro y Espacio **funcionaron**, sin detalle por punto ni indicación del navegador. **No comprobó manualmente** «Sin temario» (ni los bloques vacíos), el recálculo al borrar, el aviso de resultado incierto (red o 5xx) ni el límite de 15 s: solo tienen pruebas automáticas. La comprobación fue posterior a todos los cambios de código de HU-03 (no se ha tocado código después).
+- **Comprobación manual de HU-03, 2026-12-26, hecha por el usuario** (tarea 6.3, con los pasos de la demo local de HU-03). Confirmó que marcar y desmarcar, la actualización de la próxima lección, la persistencia tras F5, la llegada al 100 %, la coincidencia entre el detalle y el listado, y el uso con Intro y Espacio **funcionaron**, sin detalle por punto ni indicación del navegador. **No comprobó manualmente** «Sin temario» (ni los bloques vacíos), el recálculo al borrar, el aviso de resultado incierto (red o 5xx) ni el límite de 15 s: solo tienen pruebas automáticas. La comprobación manual fue **anterior** a la corrección del hallazgo 2 de la revisión adversarial (`parseProgress`, ver «Revisión adversarial de HU-03»); después hubo verificaciones automáticas y **no** una nueva comprobación manual.
 - **Cierre de HU-03 (2026-12-26).** El usuario **aprobó HU-03** con la evidencia y las limitaciones documentadas; la aprobación consta en un comentario de KAN-7. KAN-7 y sus subtareas KAN-8 a KAN-11 pasaron por «En revisión» y están en «Completado» en Jira. El cambio de OpenSpec está archivado en `openspec/changes/archive/2026-12-26-hu-03-progress/` y sus specs se sincronizaron con `openspec/specs/` (nuevas `progress` y `progress-ui`; `formation-registry`, `syllabus`, `syllabus-ui` y `formation-registry-ui` actualizadas); no hay commits. Se conservan las limitaciones: lo que el usuario no probó a mano («Sin temario» y bloques vacíos, el recálculo al borrar, el aviso de resultado incierto); su comprobación manual fue anterior a la corrección del hallazgo 2 y no se repitió; el límite de 15 s solo en el cliente HTTP; solo Chromium y sin lectores de pantalla; y los hallazgos 1, 3 (no comprobado) y 4 de la revisión adversarial sin cambios.
 - **Limitaciones documentadas:** solo Chromium; sin lectores de pantalla ni conformidad de accesibilidad declarada; el nombre accesible `Completada: {título}` no repite el texto visible «Pendiente», que está fuera del botón y oculto a los lectores; el límite de 15 s solo se comprobó en el cliente HTTP, no en la interfaz; que las lecciones anteriores a la migración queden pendientes no tiene prueba automática (la columna se añadió sin valor por defecto y se comprobó con una consulta); el listado lee todas las lecciones de todas las formaciones (sin paginación) y no se ha medido; la comparación OpenAPI–README sigue siendo documental.
 
@@ -2418,6 +2420,17 @@ Los criterios vigentes son los 16 de [KAN-12](https://technanobig.atlassian.net/
 
 ## 6. Tickets de Trabajo
 
+**Resumen de HU-01 a HU-04.** El trabajo se gestiona en Jira; [`docs/backlog/README.md`](docs/backlog/README.md) es una instantánea (extraída el 2026-12-27) con cada historia, sus subtareas, criterios y estado. Jira sigue gestionando el trabajo y OpenSpec especifica el comportamiento.
+
+| Historia | Jira | Estado en Jira | Contenido |
+|---|---|---|---|
+| HU-01 | NIV-1 y NIV-2 a NIV-7 | Finalizada | Registrar y consultar formaciones (Entrega 2) |
+| HU-02 | KAN-2 y KAN-3 a KAN-6 | Completado | Organizar el temario en bloques y lecciones |
+| HU-03 | KAN-7 y KAN-8 a KAN-11 | Completado | Marcar lecciones, avance y próxima lección |
+| HU-04 | KAN-12 y KAN-13 a KAN-16 | Completado | Sugerencias de proyectos con IA local (Ollama) |
+
+Lo que sigue en esta sección es el plan detallado de HU-01.
+
 Los tres tickets implementan **HU-01** y forman el primer flujo de la Entrega 2. Las tareas previas y de cierre complementan esos tickets: preparan la base técnica (plan, scaffolding y entorno de base de datos) y verifican y documentan el resultado. No modifican el alcance de HU-01.
 
 **Definición de terminado del flujo:** el flujo termina cuando creo una formación desde el formulario «Añadir formación» y compruebo que sigue en «Mis formaciones» después de recargar la página.
@@ -2506,4 +2519,4 @@ Esta sección describe el plan de trabajo de HU-01. HU-02 se gestiona en Jira (p
 
 ## 7. Pull Requests
 
-No aplica para la Entrega 1.
+La entrega final se realiza mediante la rama `final-project-dg` y el formulario Typeform del curso. **No requiere pull request** y no se abre ninguno. (Las Entregas 1 y 2 usaron las ramas `feature/entrega-1-dg` y `feature/entrega-2-dg`.)

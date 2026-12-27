@@ -102,9 +102,9 @@ historial y estadísticas, marcar un bloque entero y sincronizar el progreso.
 
 **HU-04, sugerencias de proyectos con IA** (delimitada por KAN-12).
 **Implementada y probada con pruebas simuladas** (IA simulada y un Ollama falso);
-**comprobada con el modelo real el 2026-12-26** (tres generaciones sintéticas, README
-§2.6) **con un hallazgo: los 90 s iniciales de espera no bastaban en CPU; con los 300 s acordados
-(315 s en el navegador), la misma entrada tardó 243 s y en otra ejecución 335 s**. El usuario la
+**comprobada con el modelo real el 2026-12-26** (seis generaciones sintéticas, README
+§2.6) **con un hallazgo: los 90 s de espera iniciales resultaron insuficientes en CPU; con los 300 s acordados
+(315 s en el navegador), la misma entrada tardó 243 s y en otra ejecución 335 s (175 s pidiendo una sola idea breve, una muestra)**. El usuario la
 comprobó a mano solo en parte (recibió una idea en español con descripción, resultado esperado y
 lecciones citadas, y F5 la retiró) y **la aprobó el 2026-12-26 para la entrega local** con la
 evidencia y las limitaciones documentadas (README §2.6); KAN-12 a KAN-16 están «Completado» en
@@ -186,7 +186,7 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
    resumen de README §1.2 coincide con ellos.
 2. **Contenido del detalle. Resuelta.** README §1.3 y §1.2 indican ahora que
    el detalle se entrega por fases: HU-02 aporta nombre y temario; HU-03 (ya
-   implementada) el avance y la próxima lección; HU-04 añade las sugerencias (implementada con IA simulada).
+   implementada) el avance y la próxima lección; HU-04 añade las sugerencias (implementada, comprobada con Ollama real y aprobada para la demo local).
 3. **Instrucciones del repositorio. Resuelta.** `AGENTS.md` identifica `KAN`
    y `final-project-dg` como vigentes para la Entrega Final, conserva `NIV`
    y `feature/entrega-2-dg` como históricos, ya no prohíbe trabajar en el
@@ -206,10 +206,11 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
 - **Pegar un índice en texto.** El README lo marca opcional y no lo incluye
   en el MVP ni lo excluye de forma expresa.
 - **Proveedor y modelo de IA para HU-04.** Decididos el 2026-12-26: Ollama local y
-  `qwen3:1.7b-q4_K_M` como candidato inicial. Comprobados con el modelo
+  `qwen3:1.7b-q4_K_M` como modelo inicial. Comprobados con el modelo
   real el 2026-12-26 (README §2.6): memoria y disco medidos, calidad modesta y latencia de 67 a 335 s.
-- **Despliegue, URL del proyecto y herramienta de CI/CD.** Sin definir
-  (README §0.4 y §2.4).
+- **Despliegue, URL del proyecto y herramienta de CI/CD.** Sin despliegue ni URL en
+  esta entrega: la evidencia es el repositorio accesible con instalación y verificación
+  local (README §0.4 y §0.5). La herramienta de CI/CD sigue sin definir.
 - **Requisitos de teclado y accesibilidad de HU-01** no se han extendido por
   escrito al temario: la spec `syllabus-ui` no tiene ninguno. Lo probado (DOM y
   foco en jsdom, un caso de Playwright y el alta con teclado que comprobó el

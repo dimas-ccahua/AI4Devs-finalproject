@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { PageHeading } from '@/app/page-heading'
 import { Button } from '@/components/ui/button'
 import { ProgressSection } from '@/features/progress/progress-view'
+import { SuggestionsSection } from '@/features/suggestions/suggestions-section'
 
 import { SyllabusEditor } from './syllabus-editor'
 import { useFormationDetail } from './use-formation-detail'
@@ -70,6 +71,7 @@ export function FormationDetailPage({ formationId }: { formationId: string }) {
             nextLesson={state.detail.nextLesson}
           />
           <SyllabusEditor detail={state.detail} refresh={refresh} />
+          <SuggestionsSection detail={state.detail} />
         </>
       )}
     </div>

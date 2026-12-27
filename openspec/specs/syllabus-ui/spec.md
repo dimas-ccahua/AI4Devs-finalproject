@@ -7,7 +7,7 @@ Permite al usuario ver el detalle de una formación y organizar su temario de bl
 ## Requirements
 
 ### Requirement: Mostrar el detalle de la formación
-El detalle SHALL mostrar el nombre de la formación, su avance y su próxima lección pendiente (según `progress-ui`) y su temario: los bloques en su orden y, dentro de cada uno, sus lecciones en su orden, con su título, su descripción si existe y su estado de completado. El detalle MUST NOT mostrar sugerencias, y MUST poder abrirse al recargar la página.
+El detalle SHALL mostrar el nombre de la formación, su avance y su próxima lección pendiente (según `progress-ui`) y su temario: los bloques en su orden y, dentro de cada uno, sus lecciones en su orden, con su título, su descripción si existe y su estado de completado. El detalle SHALL incluir la sección de sugerencias de `suggestions-ui`, pero MUST NOT mostrar ninguna idea hasta que el usuario las pida, y MUST poder abrirse al recargar la página.
 
 #### Scenario: Con temario
 - **GIVEN** una formación con dos bloques y lecciones
@@ -27,8 +27,8 @@ El detalle SHALL mostrar el nombre de la formación, su avance y su próxima lec
 - **THEN** puede volver a «Mis formaciones» desde la navegación
 
 #### Scenario: Sin sugerencias
-- **WHEN** el usuario abre el detalle
-- **THEN** no hay ninguna sección ni acción de sugerencias
+- **WHEN** el usuario abre el detalle sin haber pedido sugerencias
+- **THEN** la sección de sugerencias solo ofrece la acción de pedirlas y no muestra ninguna idea
 
 ### Requirement: Mostrar el estado vacío del temario
 Si la formación no tiene bloques, el detalle SHALL mostrar su nombre y un estado vacío con la acción «Añadir bloque».

@@ -4,7 +4,7 @@ Documento de referencia del alcance. No es el PRD completo: recoge qué
 problema resuelve Nivelia, para quién, qué incluye el MVP y qué queda fuera,
 sin diseño técnico.
 
-- **Fecha:** 2026-12-21. Actualizado el 2026-12-26 con el estado de HU-02 y de HU-03.
+- **Fecha:** 2026-12-21. Actualizado el 2026-12-26 con el estado de HU-02, de HU-03 y de HU-04.
 - **Fuentes:** `readme.md` (alcance general, §1, §3.2, §5) y la historia
   [KAN-2](https://technanobig.atlassian.net/browse/KAN-2) y
   [KAN-7](https://technanobig.atlassian.net/browse/KAN-7) de Jira
@@ -63,7 +63,7 @@ pruebas que registra README §2.6 (ejecutadas el 2026-12-03). El README
 declara también pendientes de NIV-6, comprobación solo con Chromium, sin
 lectores de pantalla y sin despliegue.
 
-### 4.2 HU-02 y HU-03 implementadas y aprobadas; HU-04 prevista
+### 4.2 HU-02, HU-03 y HU-04 implementadas y aprobadas
 
 **HU-02, organizar el temario** (delimitada por KAN-2). **Implementada,
 probada con pruebas automáticas y comprobada manualmente por el usuario el
@@ -100,11 +100,25 @@ el tiempo o la API responde con un 5xx, se avisa de que no se sabe si el cambio
 se guardó, sin afirmar que no se guardó. Fuera: fecha de completado visible,
 historial y estadísticas, marcar un bloque entero y sincronizar el progreso.
 
-**HU-04, sugerencias de proyectos con IA.** Hasta tres sugerencias por
-petición, basadas en las lecciones completadas, cada una con las lecciones
-que la respaldan y el aviso de que completar lecciones no demuestra
-dominio. Sin lecciones completadas no se llama a la IA. Si la IA falla se
-puede reintentar. Las sugerencias no se guardan.
+**HU-04, sugerencias de proyectos con IA** (delimitada por KAN-12).
+**Implementada y probada con pruebas simuladas** (IA simulada y un Ollama falso);
+**comprobada con el modelo real el 2026-12-26** (tres generaciones sintéticas, README
+§2.6) **con un hallazgo: los 90 s iniciales de espera no bastaban en CPU; con los 300 s acordados
+(315 s en el navegador), la misma entrada tardó 243 s y en otra ejecución 335 s**. El usuario la
+comprobó a mano solo en parte (recibió una idea en español con descripción, resultado esperado y
+lecciones citadas, y F5 la retiró) y **la aprobó el 2026-12-26 para la entrega local** con la
+evidencia y las limitaciones documentadas (README §2.6); KAN-12 a KAN-16 están «Completado» en
+Jira. **Limitación aceptada:** la cancelación durante la lectura del *prompt* no está comprobada y
+la exclusividad no está garantizada tras un timeout. De una a tres ideas por petición (a la IA se le pide una sola idea breve; título, descripción breve,
+resultado esperado y las lecciones completadas que la respaldan) y el aviso de que
+completar lecciones no demuestra dominio. Sin lecciones completadas no se llama a la
+IA. Si la IA falla, o responde algo inválido (se descarta entera), hay un error con
+reintento manual. Las sugerencias no se guardan y se retiran si cambia el temario o
+el marcado. La IA es **Ollama local en Docker** (modelo candidato `qwen3:1.7b-q4_K_M`),
+con un límite de 10 peticiones de generación por hora (globales y en memoria) y un
+tope de 12 000 caracteres de contenido enviado; sin Ollama, solo las sugerencias
+quedan indisponibles. Esos valores son iniciales; la medida con el modelo real (memoria 2,7 a 3,2 GiB, disco ≈10 GB, 67 a 335 s por petición) está en README §2.6. Fuera: GPU,
+historial, varias formaciones, reintentos automáticos y proveedores en la nube.
 
 El cambio de OpenSpec de HU-02 está archivado en
 `openspec/changes/archive/2026-12-26-hu-02-syllabus/` y sincronizado con las specs
@@ -113,8 +127,10 @@ vigentes (`syllabus`, `syllabus-ui`, `formation-registry` y
 está archivado en `openspec/changes/archive/2026-12-26-hu-03-progress/` y
 sincronizado con las specs vigentes (`progress`, `progress-ui`, `formation-registry`,
 `syllabus`, `syllabus-ui` y `formation-registry-ui`); su contrato también está en
-README §4. Para HU-04 no hay spec ni código, y los endpoints de sugerencias no
-están especificados (README §4, «POR COMPLETAR»).
+README §4. El cambio de HU-04 está archivado en
+`openspec/changes/archive/2026-12-26-hu-04-suggestions/` y sincronizado con las specs vigentes
+(`suggestions`, `suggestions-ui`, `local-ai`, `syllabus-ui` y `progress-ui`); su contrato
+**[Acordado]** está en README §4.
 
 ## 5. Fuera de alcance
 
@@ -170,7 +186,7 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
    resumen de README §1.2 coincide con ellos.
 2. **Contenido del detalle. Resuelta.** README §1.3 y §1.2 indican ahora que
    el detalle se entrega por fases: HU-02 aporta nombre y temario; HU-03 (ya
-   implementada) el avance y la próxima lección; las sugerencias llegan con HU-04.
+   implementada) el avance y la próxima lección; HU-04 añade las sugerencias (implementada con IA simulada).
 3. **Instrucciones del repositorio. Resuelta.** `AGENTS.md` identifica `KAN`
    y `final-project-dg` como vigentes para la Entrega Final, conserva `NIV`
    y `feature/entrega-2-dg` como históricos, ya no prohíbe trabajar en el
@@ -189,8 +205,9 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
 - **Mover lecciones entre bloques.** Misma situación.
 - **Pegar un índice en texto.** El README lo marca opcional y no lo incluye
   en el MVP ni lo excluye de forma expresa.
-- **Proveedor y modelo de IA para HU-04.** Pendiente (README §2.2). No
-  bloquea HU-02.
+- **Proveedor y modelo de IA para HU-04.** Decididos el 2026-12-26: Ollama local y
+  `qwen3:1.7b-q4_K_M` como candidato inicial. Comprobados con el modelo
+  real el 2026-12-26 (README §2.6): memoria y disco medidos, calidad modesta y latencia de 67 a 335 s.
 - **Despliegue, URL del proyecto y herramienta de CI/CD.** Sin definir
   (README §0.4 y §2.4).
 - **Requisitos de teclado y accesibilidad de HU-01** no se han extendido por
@@ -198,8 +215,8 @@ Revisadas el 2026-12-21 tras alinear README y `AGENTS.md`, y actualizadas el
   foco en jsdom, un caso de Playwright y el alta con teclado que comprobó el
   usuario) y sus límites (sin lectores de pantalla ni conformidad declarada)
   están en README §2.6.
-- **Contrato de API de avance y sugerencias.** Por especificar (README §4). El
-  del temario (HU-02) ya está especificado.
+- **Contrato de API de avance y sugerencias.** Ya especificado y acordado (README §4), igual
+  que el del temario (HU-02).
 
 ### Decisiones resueltas
 

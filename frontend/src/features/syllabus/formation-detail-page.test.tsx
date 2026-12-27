@@ -106,13 +106,24 @@ describe('detalle de la formación', () => {
     expect(lesson.textContent).not.toMatch(/null|undefined/)
   })
 
-  it('no muestra sugerencias', async () => {
+  // `syllabus-ui` y `progress-ui` (HU-04): el detalle ya admite la sección de
+  // sugerencias, pero no muestra ninguna idea ni envía nada hasta que se piden.
+  it('ofrece pedir sugerencias, pero no muestra ninguna idea ni las pide por su cuenta', async () => {
     useApi(formation)
     renderAt('/formations/f1')
     await detailHeading('AI4Devs')
 
-    expect(document.body.textContent ?? '').not.toMatch(/sugerenc/i)
-    expect(screen.queryByRole('heading', { name: /sugerenc/i })).toBeNull()
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Sugerencias de proyectos',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: /sugerencia/i })).toBeNull()
+    expect(screen.queryByText(/Resultado esperado/)).toBeNull()
+    expect(
+      api.calls.filter((call) => call.path.endsWith('/suggestions')),
+    ).toHaveLength(0)
   })
 
   it('un bloque sin lecciones no muestra una lista vacía', async () => {

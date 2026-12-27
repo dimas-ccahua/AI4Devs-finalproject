@@ -10,13 +10,27 @@ export function getApiBaseUrl(): string | null {
   return value ? value.replace(/\/+$/, '') : null
 }
 
-export function getTimeoutMs(): number {
-  const raw = import.meta.env.VITE_API_TIMEOUT_MS?.trim()
-  if (raw && /^\d+$/.test(raw)) {
-    const value = Number(raw)
+function timeoutFrom(raw: string | undefined, fallback: number): number {
+  const text = raw?.trim()
+  if (text && /^\d+$/.test(text)) {
+    const value = Number(text)
     if (value >= 1 && value <= MAX_TIMEOUT_MS) {
       return value
     }
   }
-  return DEFAULT_TIMEOUT_MS
+  return fallback
+}
+
+export function getTimeoutMs(): number {
+  return timeoutFrom(import.meta.env.VITE_API_TIMEOUT_MS, DEFAULT_TIMEOUT_MS)
+}
+
+// Espera propia de las sugerencias con IA (HU-04): la generación en CPU tarda
+// mucho más que el resto de operaciones. Debe superar la del backend (300 s):
+// 15 s más, para que el backend responda primero. Valor inicial acordado el
+// 2026-12-26 (se midieron 243 s con una entrada de 11 898 caracteres).
+export const DEFAULT_AI_TIMEOUT_MS = 315_000
+
+export function getAiTimeoutMs(): number {
+  return timeoutFrom(import.meta.env.VITE_AI_TIMEOUT_MS, DEFAULT_AI_TIMEOUT_MS)
 }

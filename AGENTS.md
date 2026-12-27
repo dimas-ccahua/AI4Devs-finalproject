@@ -58,6 +58,14 @@ en `openspec/specs/`: `progress` y `progress-ui` (nuevas), `formation-registry`,
 `syllabus`, `syllabus-ui` y `formation-registry-ui` (actualizadas). No cambies estados
 en Jira sin que el usuario lo pida.
 
+HU-04 (sugerencias con IA local, Jira KAN-12 con subtareas KAN-13 a KAN-16) está
+**implementada y aprobada por el usuario el 2026-12-26** para la entrega local, con la
+evidencia y las limitaciones de README §2.6, y «Completado» en Jira. Módulo
+`backend/src/suggestions/`, `frontend/src/features/suggestions/` y servicio `ollama` de
+Compose (perfil `ai`). Su cambio de OpenSpec está archivado en
+`openspec/changes/archive/2026-12-26-hu-04-suggestions/` y sus specs sincronizadas
+(`suggestions`, `suggestions-ui` y `local-ai`; `syllabus-ui` y `progress-ui` actualizadas).
+
 OpenSpec (CLI 2.1.1) está inicializado: existe `openspec/config.yaml`
 con el schema `spec-driven`. La spec vigente del backend de HU-01 es
 `openspec/specs/formation-registry/spec.md`. Su cambio está archivado en
@@ -118,8 +126,18 @@ y Node 24 solo expone `vm.SourceTextModule` con ese flag.
   `frontend/.env`): `VITE_API_URL`, obligatoria y sin valor por defecto, y
   `VITE_API_TIMEOUT_MS` (15000 por defecto).
 - Variables del backend (`backend/.env.example`): `PORT`,
-  `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`. No introduzcas
-  otros nombres para lo mismo.
+  `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`, y las de la IA de
+  HU-04 (todas opcionales): `AI_BASE_URL`, `AI_MODEL`, `AI_TIMEOUT_MS`,
+  `AI_RATE_LIMIT_MAX`, `AI_RATE_LIMIT_WINDOW_MS`, `AI_MAX_INPUT_CHARS` y
+  `AI_NUM_CTX`; en el frontend, `VITE_AI_TIMEOUT_MS`; y en el `.env` de la raíz,
+  `OLLAMA_PORT` (Compose). No introduzcas otros nombres para lo mismo.
+- Ollama (HU-04) es el servicio `ollama` de Compose, bajo el perfil `ai`, solo
+  CPU y publicado en `127.0.0.1:${OLLAMA_PORT:-11435}`. **El 11434 es del Ollama
+  del equipo del usuario: no lo uses ni lo detengas.** `make ai-setup` es la
+  única orden que descarga la imagen y el modelo; `make start` nunca descarga
+  (`--pull never`) y no falla sin la IA. Para pararlo:
+  `docker compose --profile ai stop ollama`; nunca `-v`. `docker compose down`
+  **sin** el perfil NO lo detiene (verificado con Docker real); la imagen ocupa 8,65 GB.
 - Prisma 7.10.1, versión exacta (`latest` en npm apunta a la RC de la 8).
   La configuración está en `backend/prisma7.config.ts` y el esquema en
   `backend/prisma/schema.prisma`. Ejecuta los comandos de Prisma desde
@@ -199,8 +217,15 @@ por él el 2026-12-26 y «Completado» en Jira. Su cambio de OpenSpec está arch
 sincronizado con las specs vigentes; no cambies estados en Jira sin que lo pida.
 HU-03 (avance) está implementada, probada con pruebas automáticas, comprobada
 manualmente por el usuario, aprobada por él el 2026-12-26 y «Completado» en Jira; su
-cambio de OpenSpec está archivado y sincronizado (ver arriba). HU-04 sigue sin
-especificar: no la implementes sin su spec. Las
+cambio de OpenSpec está archivado y sincronizado (ver arriba). HU-04
+(sugerencias, KAN-12 con subtareas KAN-13 a KAN-16) está **implementada, probada con IA
+simulada y con un Ollama falso, comprobada con el modelo real y aprobada por el usuario el
+2026-12-26 para la entrega local, con la evidencia y las limitaciones documentadas**
+(README §2.6); KAN-12 a KAN-16 están «Completado» en Jira. Su cambio de OpenSpec está
+archivado en `openspec/changes/archive/2026-12-26-hu-04-suggestions/` y sus specs están
+sincronizadas en `openspec/specs/` (`suggestions`, `suggestions-ui` y `local-ai` nuevas;
+`syllabus-ui` y `progress-ui` actualizadas). **No descargues ningún modelo ni hagas ninguna
+generación real sin la autorización expresa del usuario.** Ver «Contrato de HU-04». Las
 restricciones de abajo sobre importación desde URL, landing y
 autenticación siguen vigentes.
 
@@ -357,6 +382,64 @@ Fuentes: los 13 criterios de KAN-7, la sección 4 del README y las specs vigente
 - «Mis formaciones» muestra el avance y la próxima lección como texto, sin enlace propio.
   El detalle añade una barra con `role="progressbar"`; sin lecciones no hay barra.
 
+## Contrato de HU-04
+
+Fuentes: los 16 criterios de KAN-12, la sección 4 del README y las specs vigentes
+`openspec/specs/suggestions/`, `suggestions-ui/` y `local-ai/` (y las modificaciones de
+`syllabus-ui` y `progress-ui`); su cambio archivado está en
+`openspec/changes/archive/2026-12-26-hu-04-suggestions/`. El contrato es **[Acordado]**. Los
+valores son los **iniciales acordados el 2026-12-26**; se midieron con el modelo real (más abajo).
+
+- `POST /formations/{formationId}/suggestions` (sin cuerpo o con `{}`) responde `200`
+  con `{ suggestions: [{ title, description, expectedOutcome, lessons: [{ id, title,
+  blockTitle }] }] }` (de 1 a 3 ideas; a la IA se le pide **una sola idea breve** y una respuesta cortada —`done: false` o `done_reason: "length"`— se rechaza siempre). Errores: `404`, `422` con `reason`
+  (`NO_COMPLETED_LESSONS` o `CONTENT_TOO_LARGE`), `409` (una generación a la vez en todo
+  el backend), `429` con `retryAfterSeconds` y `Retry-After`, `503` (IA no disponible:
+  Ollama apagado o modelo ausente) y `502` (fallo, espera de 300 s o respuesta
+  inválida). `GET /suggestions/limit` devuelve `{ maxRequests, windowSeconds }` y nunca
+  cuántas peticiones quedan. Nada se guarda: no hay tablas ni migraciones.
+- A la IA solo se envían, por cada lección completada, título, descripción y título de su
+  bloque, y de la formación nombre, tipo y categoría; nunca institución, URL, lecciones
+  pendientes, fechas ni ids reales (referencias temporales `L1…Ln` por petición, que no
+  se guardan ni se devuelven). Una respuesta inválida —estructura, 1 a 3 ideas, campos,
+  citas inexistentes o repetidas dentro de una idea— se descarta **entera** (`502`).
+- El límite (10 por hora) es global y en memoria: reiniciar el backend lo borra. Cuentan las
+  peticiones que llegan al proveedor, aunque fallen; no cuentan la IA no disponible
+  (`503`), los dos `422`, el `409`, el `429` ni los rechazos previos. El contenido enviado
+  (hasta 12 000 caracteres, `AI_MAX_INPUT_CHARS`) no lo recorta nunca Nivelia; que Ollama no lo trunque por contexto (`AI_NUM_CTX` en tokens, no en caracteres) no está verificado.
+- La IA es un puerto (`AiProvider`) con el adaptador de Ollama (`fetch`, `think: false`,
+  `options.num_ctx`); las pruebas usan una IA simulada o un servidor Ollama falso (puerto
+  11436 en Playwright; nunca el 11434 ni el 11435). No hay ningún interruptor de pruebas
+  en el código de producción. El backend arranca sin comprobar la IA.
+- En el frontend, la sección de sugerencias (`frontend/src/features/suggestions/`) está
+  solo en el detalle, con una espera propia de 315 s (`VITE_AI_TIMEOUT_MS`), el límite
+  junto al botón, el aviso del `429` con el tiempo que falta y las ideas retiradas cuando
+  cambia el temario o el marcado. La acción es un botón nativo; Intro y Espacio se
+  comprobaron en Playwright, no en jsdom.
+- **Comprobación manual del usuario (2026-12-26):** recibió una idea en español con descripción,
+  resultado esperado y lecciones citadas, y F5 la retiró. **No** comprobó a mano la retirada al
+  cambiar el marcado ni el resto de los casos: no se lo atribuyas. La tabla criterio por criterio,
+  los hechos verificados, las limitaciones y las decisiones pendientes (A espera, B exclusividad,
+  C calidad, D evidencia manual, E batería final, F trámites) están en README §2.6, «Comprobación
+  manual del usuario de HU-04 y preparación del cierre». **El 2026-12-26 el usuario mantuvo las esperas de 300 s y 315 s, aceptó la calidad básica del modelo y la evidencia automática de lo no comprobado a mano, y aceptó documentar como limitación que la cancelación durante la lectura del *prompt* no está comprobada (la exclusividad NO está garantizada tras un timeout). La verificación final del código actual pasó (backend 431 unitarias y 671 e2e, Vitest 831, Playwright 44). **El usuario aprobó HU-04 el 2026-12-26 para la entrega local con esta evidencia y estas limitaciones. Se registró la aprobación en KAN-12, se completaron KAN-13 a KAN-16 y KAN-12, se sincronizaron las specs y se archivó el cambio. No se han hecho commits, push ni PR, y `prompts.md` no se ha editado (el usuario lo resumirá al final).**
+- **Comprobación con el modelo real (criterio 14), hecha el 2026-12-26** (README §2.6): seis
+  generaciones reales con datos sintéticos. Esperas **acordadas** (valores iniciales):
+  `AI_TIMEOUT_MS` 300000 y `VITE_AI_TIMEOUT_MS` 315000; el modelo y el máximo de 12 000
+  caracteres se mantienen. Con una entrada de 11 898 caracteres y 3 ideas, Ollama necesitó
+  **243 s y 335 s** (300 s no bastó siempre); **pidiendo una sola idea breve** tardó **175 s**
+  (130,7 s de lectura del *prompt* y 44,5 s de generación; una sola muestra), así que **la
+  lectura del *prompt* es el suelo**. `AI_TIMEOUT_MS` por encima de 300000 **no tiene efecto**
+  (`fetch` abandona a los ~300 s por `UND_ERR_HEADERS_TIMEOUT`). Medido: memoria 2,5 a 3,2
+  GiB con el modelo cargado, disco 8,65 GB de imagen y 1,3 GB de modelos, `truncated = 0` en
+  todas, sin `message.thinking` con `think: false` (no se comparó sin el parámetro).
+  **Exclusividad:** el backend libera el bloqueo al agotarse la espera. Verificado con Ollama
+  0.40.26 que cancelar la petición **durante la generación** lo detiene en ~5 s (una muestra);
+  **sin verificar durante la lectura del *prompt*** ni en otras versiones: no des por hecho que
+  cancelar HTTP detenga el modelo, y tras un `502` por espera agotada espera a que el
+  contenedor esté en reposo antes de otra generación real. Decidir si hace falta una
+  salvaguarda está pendiente del usuario. Sigue sin verificar qué ocurre si el texto supera
+  el contexto de 8192 tokens y que 12 000 caracteres quepan con texto de otra densidad.
+
 ## Flujo de implementación
 
 El trabajo se organiza en dos etapas. Antes, HU-01 y sus tareas se
@@ -431,3 +514,16 @@ El commit, el push y el PR requieren autorización explícita del usuario
   sobre él antes de darlo por terminado.
 - Solo cuando se abra un PR: no repitas su resumen en el chat, porque la sesión
   se va a perder y el PR no; responde solo con la URL del PR.
+
+  ## Ejecución y resultados
+
+Estas reglas aplican a todo el trabajo del proyecto:
+
+- Mostrar resúmenes de comandos, evitando archivos o logs completos.
+- En pruebas, informar el resultado final y los detalles de los fallos.
+- Leer solo las secciones necesarias, ampliando la lectura cuando haga falta.
+- Reutilizar verificaciones recientes si el código, las dependencias y la
+  configuración relevantes no cambiaron. Indicar cuándo se ejecutaron y
+  por qué siguen siendo válidas, sin presentarlas como ejecuciones nuevas.
+- Repetir comprobaciones por cambios relevantes, fallos o dudas pendientes.
+- No ocultar errores ni omitir verificaciones necesarias.

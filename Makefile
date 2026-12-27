@@ -13,13 +13,22 @@ SHELL := /bin/bash
 COMPOSE ?= docker compose
 
 .DEFAULT_GOAL := help
-.PHONY: help setup start
+# Modelo de la IA local (HU-04): el `AI_MODEL` de backend/.env si existe y, si no,
+# el valor por defecto del backend. Se puede sustituir: `make ai-setup AI_MODEL=...`.
+AI_MODEL ?= $(or $(shell grep -s '^AI_MODEL=' backend/.env | tail -n 1 | cut -d= -f2- | tr -d '\r'),qwen3:1.7b-q4_K_M)
+
+.PHONY: help setup start ai-setup ai-up
 
 help:
 	@echo "make setup  Instala dependencias (npm ci), crea los .env que falten,"
 	@echo "            levanta PostgreSQL, genera Prisma y aplica las migraciones."
 	@echo "make start  Arranca backend (3001) y frontend (5173). Ctrl+C detiene ambos;"
 	@echo "            PostgreSQL sigue en marcha (para pararlo: docker compose down)."
+	@echo "            Si la IA local está preparada, levanta también Ollama (sin descargar"
+	@echo "            nada); si no lo está, avisa y arranca igual."
+	@echo "make ai-setup  Prepara la IA local de las sugerencias (HU-04): levanta Ollama en"
+	@echo "            Docker y descarga el modelo si falta (~1,4 GB). Es la única orden que"
+	@echo "            descarga modelos. Para pararlo: docker compose --profile ai stop ollama."
 
 setup:
 	@command -v docker >/dev/null 2>&1 || { echo "Falta docker: instala Docker (con Compose v2)." >&2; exit 1; }
@@ -46,11 +55,41 @@ setup:
 	cd backend && DATABASE_URL="$$(grep '^DATABASE_URL_TEST=' .env | tr -d '\r' | cut -d= -f2-)" npx prisma migrate deploy
 	@echo "==> Listo. Arranca la aplicación con: make start"
 
+# Prepara la IA local (HU-04). Es la ÚNICA orden que descarga la imagen de Ollama
+# y el modelo. No toca un Ollama instalado en el equipo (el 11434): el contenedor
+# publica el puerto OLLAMA_PORT (por defecto 11435) solo en 127.0.0.1.
+ai-setup:
+	@command -v docker >/dev/null 2>&1 || { echo "Falta docker: instala Docker (con Compose v2)." >&2; exit 1; }
+	@echo "==> Levantando Ollama (solo 127.0.0.1; el Ollama del equipo, si existe, no se toca)"
+	$(COMPOSE) --profile ai up -d --wait ollama
+	@if $(COMPOSE) --profile ai exec -T ollama ollama list | awk 'NR>1 {print $$1}' | grep -qxF '$(AI_MODEL)'; then \
+		echo "==> El modelo $(AI_MODEL) ya está descargado: no se descarga otra vez"; \
+	else \
+		echo "==> Descargando el modelo $(AI_MODEL) (~1,4 GB)"; \
+		$(COMPOSE) --profile ai exec -T ollama ollama pull '$(AI_MODEL)'; \
+	fi
+	@echo "==> IA preparada. Arranca la aplicación con: make start"
+
+# Levanta Ollama ya preparado para `make start`. Nunca descarga la imagen ni el
+# modelo (`--pull never`) y NUNCA falla: sin Docker, sin imagen, sin Ollama o sin
+# el modelo solo avisa. Sin la IA, solo las sugerencias quedan indisponibles.
+ai-up:
+	@if ! command -v docker >/dev/null 2>&1; then \
+		echo "==> IA: falta docker. Las sugerencias no estarán disponibles (preparación: make ai-setup)."; \
+	elif ! $(COMPOSE) --profile ai up -d --wait --pull never ollama >/dev/null 2>&1; then \
+		echo "==> IA: no se pudo levantar Ollama (¿falta prepararlo?). Las sugerencias no estarán disponibles; para prepararlo: make ai-setup"; \
+	elif ! $(COMPOSE) --profile ai exec -T ollama ollama list 2>/dev/null | awk 'NR>1 {print $$1}' | grep -qxF '$(AI_MODEL)'; then \
+		echo "==> IA: falta el modelo $(AI_MODEL). Las sugerencias no estarán disponibles; para descargarlo: make ai-setup"; \
+	else \
+		echo "==> IA: Ollama listo con $(AI_MODEL)"; \
+	fi
+
 start:
 	@for f in backend/.env frontend/.env; do \
 		[ -f "$$f" ] || { echo "Falta $$f: ejecuta 'make setup' primero." >&2; exit 1; }; \
 	done
 	@[ -d backend/node_modules ] && [ -d frontend/node_modules ] || { echo "Faltan dependencias: ejecuta 'make setup' primero." >&2; exit 1; }
+	@$(MAKE) --no-print-directory ai-up
 	@echo "==> Backend en http://localhost:3001 y frontend en http://localhost:5173 (Ctrl+C detiene ambos; PostgreSQL no se toca)"
 	@set -m; \
 	(cd backend && exec npm run start:dev) & b=$$!; \

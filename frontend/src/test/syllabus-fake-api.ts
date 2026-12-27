@@ -39,6 +39,9 @@ const conflict = () => json(409, { statusCode: 409, message: 'At the end' })
 export const failure = (status: number, message: string | string[] = 'x') =>
   json(status, { statusCode: status, message })
 
+// Una respuesta JSON cualquiera, para `failNext`.
+export const jsonResponse = json
+
 // Avance y próxima lección como los devuelve la API. Es lo bastante fiel para
 // las pruebas de la interfaz; el cálculo de referencia se prueba en el backend.
 function summarize(blocks: FakeBlock[]) {
@@ -140,6 +143,46 @@ export function createFakeApi(initial: FakeFormation) {
         ...formationFields,
         ...summarize(model.blocks),
         blocks: model.blocks.map(blockView),
+      })
+    }
+    // El límite configurado de las sugerencias: solo el máximo y la ventana.
+    if (root === 'suggestions' && id === 'limit' && call.method === 'GET') {
+      return json(200, { maxRequests: 10, windowSeconds: 3600 })
+    }
+    // Sugerencias (HU-04): como el backend, sin lecciones completadas responde
+    // 422 y, si no, una idea que cita la primera lección completada. Los
+    // fallos y las respuestas distintas se programan con `failNext`.
+    if (
+      root === 'formations' &&
+      sub === 'suggestions' &&
+      call.method === 'POST'
+    ) {
+      if (id !== model.id) return notFound()
+      const completed = model.blocks.flatMap((block) =>
+        block.lessons
+          .filter((lesson) => lesson.completed)
+          .map((lesson) => ({
+            id: lesson.id,
+            title: lesson.title,
+            blockTitle: block.title,
+          })),
+      )
+      if (completed.length === 0) {
+        return json(422, {
+          statusCode: 422,
+          message: 'The formation has no completed lessons',
+          reason: 'NO_COMPLETED_LESSONS',
+        })
+      }
+      return json(200, {
+        suggestions: [
+          {
+            title: 'Una calculadora',
+            description: 'Una calculadora de línea de comandos.',
+            expectedOutcome: 'Una herramienta que suma y resta.',
+            lessons: [completed[0]],
+          },
+        ],
       })
     }
     if (root === 'formations' && sub === 'blocks' && call.method === 'POST') {
@@ -245,9 +288,20 @@ export function createFakeApi(initial: FakeFormation) {
     fetch,
     model,
     calls,
-    // Peticiones que cambian algo.
-    writes: () => calls.filter((call) => call.method !== 'GET'),
-    gets: () => calls.filter((call) => call.method === 'GET'),
+    // Peticiones que cambian algo (las de sugerencias no cambian nada).
+    writes: () =>
+      calls.filter(
+        (call) => call.method !== 'GET' && !call.path.endsWith('/suggestions'),
+      ),
+    suggestionCalls: () =>
+      calls.filter((call) => call.path.endsWith('/suggestions')),
+    // Las lecturas del detalle y del listado (no la del límite de sugerencias).
+    gets: () =>
+      calls.filter(
+        (call) => call.method === 'GET' && call.path !== '/suggestions/limit',
+      ),
+    limitCalls: () =>
+      calls.filter((call) => call.path === '/suggestions/limit'),
     // La siguiente petición `method path` falla con esta respuesta.
     failNext: (method: string, path: RegExp, result: Failure) =>
       failures.push({ match: matcher(method, path), result }),

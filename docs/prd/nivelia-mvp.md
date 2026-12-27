@@ -93,7 +93,7 @@ solas qué queda fuera del MVP (ver sección 9).
 | Registrar y consultar formaciones | HU-01 | **Implementada** |
 | Organizar el temario | HU-02 | **Implementada**, probada con pruebas automáticas y comprobada manualmente por el usuario (2026-12-26, antes de las últimas correcciones; no se ha repetido); aprobada por el usuario el 2026-12-26 con las limitaciones documentadas; «Completado» en Jira |
 | Seguir el avance | HU-03 | **Implementada**, probada con pruebas automáticas y comprobada manualmente por el usuario (2026-12-26, sin «Sin temario», recálculo al borrar ni aviso incierto); aprobada por el usuario el 2026-12-26 con las limitaciones documentadas; «Completado» en Jira |
-| Recibir sugerencias de IA | HU-04 | Prevista; sin especificar |
+| Recibir sugerencias de IA | HU-04 | **Implementada, probada con IA simulada y un Ollama falso y comprobada con el modelo real** (2026-12-26, README §2.6) con un hallazgo (con las esperas acordadas de 300 y 315 s, una misma entrada tardó 243 s y en otra ejecución 335 s en CPU); comprobada a mano por el usuario solo en parte (una idea real en el navegador, retirada con F5); **aprobada por el usuario el 2026-12-26 para la entrega local** con la evidencia y las limitaciones documentadas (README §2.6); «Completado» en Jira |
 
 ### 5.1 Registrar y consultar formaciones (HU-01, implementada)
 
@@ -114,7 +114,7 @@ Desde el detalle de la formación, al que se llega por su nombre en «Mis
 formaciones», el usuario organiza un temario de dos niveles: bloques y
 lecciones. Puede añadir, editar, eliminar con confirmación y reordenar
 (Subir y Bajar). El detalle de HU-02 muestra el nombre y el temario; con HU-03
-muestra también el avance y la próxima lección, y las sugerencias llegan con HU-04. Los criterios completos
+muestra también el avance y la próxima lección, y HU-04 añade la sección de sugerencias. Los criterios completos
 están en KAN-2 y no se repiten aquí.
 
 ### 5.3 Seguir el avance (HU-03, implementada y aprobada)
@@ -123,11 +123,18 @@ El usuario marca y desmarca lecciones como completadas y ve el porcentaje de
 avance y la próxima lección pendiente, en «Mis formaciones» y en el detalle.
 Los criterios completos están en KAN-7 y no se repiten aquí.
 
-### 5.4 Recibir sugerencias de IA (HU-04, prevista)
+### 5.4 Recibir sugerencias de IA (HU-04, implementada con IA simulada)
 
 El usuario pide ideas de proyectos de práctica basadas en las lecciones que
-completó. Cada idea indica qué lecciones la respaldan y se acompaña de un
-aviso: completar lecciones no demuestra dominio.
+completó (de 1 a 3, cada una con título, descripción breve, resultado esperado
+y las lecciones que la respaldan) y recibe un aviso: completar lecciones no
+demuestra dominio. La IA es un **Ollama local en Docker**; los datos no salen
+del equipo. Hay un límite de 10 peticiones de generación por hora, informado
+junto al botón. Sin Ollama o sin el modelo, solo las sugerencias quedan
+indisponibles. Está implementada y probada con IA simulada; falta aprobarla y
+**comprobarla con el modelo real**, que es su condición de cierre. Los criterios
+completos están en KAN-12 y los valores (modelo, esperas, límite, tamaño) son
+iniciales y no están medidos.
 
 ## 6. Requisitos funcionales
 
@@ -184,11 +191,11 @@ HU-04 de README §5, son la referencia detallada.
 - **RF-17.** El avance y la próxima lección pendiente se ven en «Mis
   formaciones» y en el detalle.
 
-### Sugerencias (HU-04, previstos)
+### Sugerencias (HU-04, implementados con IA simulada)
 
 - **RF-18.** Si la formación tiene al menos una lección completada, el
-  usuario puede pedir sugerencias y recibe hasta tres ideas de proyecto, cada
-  una con título y descripción breve.
+  usuario puede pedir sugerencias y recibe de una a tres ideas de proyecto (a la IA se le pide una sola idea breve),
+  cada una con título, descripción breve y resultado esperado.
 - **RF-19.** Cada sugerencia indica qué lecciones completadas la respaldan, y
   todas existen en la formación y están completadas.
 - **RF-20.** Junto a las sugerencias se muestra el aviso de que completar
@@ -249,8 +256,8 @@ Los criterios son de funcionamiento: qué se observaría y cómo se comprobaría
 | Armar un temario de bloques y lecciones, reordenarlo, recargar y ver el mismo orden | E2E con un temario pequeño | Cubierto por pruebas automáticas y comprobado manualmente por el usuario (2026-12-26, sin detalle por punto) |
 | Un temario de 5 bloques y 20 lecciones se organiza sin dificultad | Comprobación manual de ejemplo; no es un límite | Pendiente: el usuario no probó manualmente 5 bloques y 20 lecciones |
 | Con 10 lecciones y 4 completadas, el avance es 40 %; sin lecciones, «Sin temario»; con todas, 100 % sin próxima lección | Pruebas del cálculo y comprobación en pantalla | Cubierto por pruebas automáticas (README §2.6) y comprobado manualmente por el usuario (40 %, 100 %; no probó «Sin temario») |
-| Cada sugerencia cita solo lecciones existentes y completadas | Pruebas con datos conocidos | Pendiente de HU-04 |
-| Sin lecciones completadas no se pide una sugerencia; si la IA falla, hay reintento y nada cambia | Pruebas con la IA simulada y comprobación manual | Pendiente de HU-04 |
+| Cada sugerencia cita solo lecciones existentes y completadas | Pruebas con datos conocidos | Cubierto con IA simulada y con un Ollama falso (README §2.6); con el modelo real (2026-12-26) las ideas son utilizables pero genéricas, con una muestra de solo 2 respuestas (README §2.6) |
+| Sin lecciones completadas no se pide una sugerencia; si la IA falla, hay reintento y nada cambia | Pruebas con la IA simulada y comprobación manual | Cubierto con IA simulada y con un Ollama falso; sin comprobación manual del usuario |
 | El usuario retoma una formación desde su próxima lección pendiente sin mirar la plataforma de origen | Demostración guiada del recorrido completo | Pendiente: HU-02 y HU-03 están implementadas; falta la demostración guiada y la revisión manual de HU-03 |
 
 - **[PENDIENTE]** Cómo se juzga que una sugerencia es útil, más allá de que
@@ -296,8 +303,7 @@ del listado (KAN-2, criterio 11), la diferencia entre README §5 y KAN-2 (README
 §5 recoge ahora los 11 criterios) y la redacción del criterio 7 de HU-01 (se
 refiere al enlace a la formación original). Sigue abierta:
 
-1. **[REVISAR] Datos que se envían a la IA.** README §5 (HU-04, criterio 6)
-   dice que se envían los títulos y descripciones de las lecciones
-   completadas y los datos de la ficha necesarios; README §2.5 solo
-   menciona los títulos y descripciones de las lecciones necesarios. Hay que
-   decidir si la ficha de la formación también se envía.
+1. **[Resuelta el 2026-12-26] Datos que se envían a la IA.** El usuario decidió (1A): de cada
+   lección completada, título, descripción (si la tiene) y título de su bloque, y de la
+   formación nombre, tipo y categoría; nunca institución, URL, lecciones pendientes,
+   fechas ni identificadores reales. README §2.5 y §5 lo reflejan.

@@ -5,6 +5,14 @@
 # Desde PostgreSQL 18, la imagen oficial guarda los datos en
 # /var/lib/postgresql/18/docker (PGDATA) y declara el volumen en
 # /var/lib/postgresql; montar en /var/lib/postgresql/data no persiste.
+#
+# `ollama` (HU-04) es la IA local de las sugerencias. Va bajo el perfil `ai`:
+# `docker compose up` sin él solo levanta las bases de datos, así que
+# `make setup` y las pruebas no lo necesitan. Se prepara con `make ai-setup`
+# (la única orden que descarga el modelo) y `make start` lo levanta sin
+# descargar nada. Solo CPU. Escucha solo en 127.0.0.1, por defecto en el 11435:
+# el 11434 es el de un Ollama instalado en el equipo, que no se usa ni se
+# detiene. Para pararlo: `docker compose --profile ai stop ollama`; nunca `-v`.
 name: nivelia
 
 services:
@@ -40,6 +48,20 @@ services:
       timeout: 5s
       retries: 10
 
+  ollama:
+    image: ollama/ollama:0.40.26
+    profiles: ['ai']
+    ports:
+      - '127.0.0.1:${OLLAMA_PORT:-11435}:11434'
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ['CMD', 'ollama', 'list']
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
 volumes:
   db-data:
   db-test-data:
+  ollama-data:

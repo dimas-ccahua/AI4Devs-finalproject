@@ -103,6 +103,10 @@ Funcionalidades imprescindibles del MVP **[Acordado]**:
    - Cada sugerencia indica qué lecciones completadas la respaldan.
    - Se aclara que completar lecciones no demuestra dominio del tema.
    - Si no hay lecciones completadas, se explica qué necesita registrar el usuario para pedir una sugerencia.
+   - Se le pide a la IA **una sola idea breve** (en CPU el tiempo lo dominan los tokens que genera); el contrato admite de 1 a 3 ideas y valida cualquier cantidad en ese rango. Cada petición devuelve de 1 a 3 ideas con título, descripción breve, resultado esperado y las lecciones que la respaldan. La IA es **Ollama local en Docker** (modelo candidato `qwen3:1.7b-q4_K_M`); los datos no salen del equipo y no hay clave ni coste.
+   - Si la IA falla, agota el tiempo o responde algo inválido, se muestra un error con reintento manual y ninguna idea (una respuesta inválida se descarta entera). Hay un límite de 10 peticiones de generación por hora, informado junto al botón; al alcanzarlo se indica cuánto falta. El contenido enviado no puede superar 12 000 caracteres y no se recorta. Las ideas no se guardan y se retiran si cambia el temario o el marcado.
+   - Sin Ollama o sin el modelo, solo las sugerencias quedan indisponibles, con los pasos para prepararlas; HU-01 a HU-03 siguen funcionando.
+   - **Implementada, probada con pruebas simuladas (IA simulada y un Ollama falso), comprobada con el modelo real el 2026-12-26 (§2.6) y aprobada por el usuario el 2026-12-26 para la entrega local, con la evidencia y las limitaciones documentadas;** «Completado» en Jira (KAN-12 y KAN-13 a KAN-16). El usuario la comprobó a mano solo en parte: recibió una idea en español con descripción, resultado esperado y lecciones citadas, y F5 la retiró; **no** comprobó el resto (se aceptó la evidencia automática). Esperas acordadas: 300 s en el backend y 315 s en el navegador; con ellas, la misma entrada de 11 898 caracteres tardó 243 s y en otra ejecución 335 s con tres ideas, y 175 s pidiendo una sola idea breve (§2.6). **Limitación aceptada:** la cancelación durante la lectura del *prompt* no está comprobada y la exclusividad no está garantizada después de un timeout. Su cambio de OpenSpec está archivado en `openspec/changes/archive/2026-12-26-hu-04-suggestions/` y sus specs están sincronizadas (`suggestions`, `suggestions-ui` y `local-ai` nuevas; `syllabus-ui` y `progress-ui` actualizadas). Criterios: [KAN-12](https://technanobig.atlassian.net/browse/KAN-12), resumidos en §5.
 
 #### Pegar un índice en texto [OPCIONAL]
 
@@ -156,7 +160,7 @@ flowchart LR
 
 - **Mis formaciones**: listado con nombre, tipo, institución o plataforma, avance y acceso a la URL original. Muestra un estado vacío con la acción «Añadir formación».
 - **Añadir formación**: formulario con validación en línea de los campos obligatorios.
-- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; HU-03 (implementada) aporta el avance, la próxima lección y el marcado de cada lección; las sugerencias llegan con HU-04.
+- **Detalle de formación**: datos de la ficha, temario editable, avance, próxima lección pendiente y sección de sugerencias. Se entrega por fases: HU-02 (implementada) aporta el nombre y el temario editable; HU-03 (implementada) aporta el avance, la próxima lección y el marcado de cada lección; HU-04 (implementada con IA simulada; su comprobación con el modelo real está pendiente) añade la sección de sugerencias.
 
 ### **1.4. Instrucciones de instalación:**
 
@@ -176,7 +180,8 @@ El `Makefile` de la raíz reúne los pasos de este apartado en dos comandos (`ma
 | Comando | Qué hace |
 |---|---|
 | `make setup` | `npm ci` en `backend/` y `frontend/`; copia `.env.example` a `.env`, `backend/.env` y `frontend/.env` **solo si no existen**; `docker compose up -d --wait`; `npx prisma generate`; `npx prisma migrate deploy` en la base de desarrollo y en la de pruebas. |
-| `make start` | Arranca `npm run start:dev` (backend, 3001) y `npm run dev` (frontend, 5173) juntos. **Ctrl+C** detiene ambos, también sus procesos hijos; no toca PostgreSQL ni ningún otro proceso. Si uno de los dos termina por su cuenta (por ejemplo, con el puerto ocupado), detiene el otro y sale con error. |
+| `make start` | Arranca `npm run start:dev` (backend, 3001) y `npm run dev` (frontend, 5173) juntos. **Ctrl+C** detiene ambos, también sus procesos hijos; no toca PostgreSQL ni ningún otro proceso. Si uno de los dos termina por su cuenta (por ejemplo, con el puerto ocupado), detiene el otro y sale con error. Antes intenta levantar Ollama **ya preparado, sin descargar nada** (`--pull never`); si no está listo, avisa con `make ai-setup` y arranca igual. |
+| `make ai-setup` | Prepara la IA local de las sugerencias (HU-04): levanta Ollama en Docker (perfil `ai`) y descarga el modelo `AI_MODEL` (por defecto `qwen3:1.7b-q4_K_M`, ~1,4 GB) **solo si falta**. Es la **única** orden que descarga la imagen de Ollama (**8,65 GB en disco**, medido; Docker Hub lista 3,5 GB comprimidos) y el modelo. |
 
 Notas:
 
@@ -188,6 +193,27 @@ Notas:
 - En Windows, ejecútalo dentro de WSL, con Node, npm y Docker accesibles desde WSL y el repositorio en su sistema de archivos (no en `/mnt/c`).
 
 Comprobado el 2026-12-05 solo en Linux (GNU Make 4.3, bash 5.2, Docker Compose v5.6.0), en un clon aislado de `HEAD` con otro proyecto Compose, puertos 5460/5461/3011/5183 y sin tocar los servicios del usuario: `make setup` completo (y una segunda vez, sin sobrescribir los `.env`, con «No pending migrations»); `make start` con backend y frontend respondiendo 200; Ctrl+C en un terminal real (pty), `SIGTERM` a `make` y fallo de un proceso por puerto ocupado dejaron 0 procesos y 0 puertos del clon, con PostgreSQL en marcha. **No verificado:** macOS (trae GNU Make 3.81 y bash 3.2; el Makefile evita las funciones posteriores, pero no se ejecutó), Windows con WSL, ni `make start` con los puertos por defecto 3001/5173 (estaban ocupados por los servidores del usuario).
+
+**IA local de las sugerencias (HU-04)**
+
+Las sugerencias usan **Ollama en Docker, solo con CPU**. Es opcional: sin ella, Nivelia funciona y solo las sugerencias quedan indisponibles, con un aviso que indica estos pasos.
+
+1. `make ai-setup` (descarga la imagen `ollama/ollama:0.40.26` y el modelo; hazlo solo cuando quieras usar las sugerencias).
+2. `make start` (levanta Ollama sin descargar nada y arranca backend y frontend).
+3. Para parar Ollama: `docker compose --profile ai stop ollama`. No uses `-v`: borraría los modelos. **Verificado con Docker real (2026-12-26):** `docker compose down` **sin** el perfil `ai` **no detiene** Ollama; usa `docker compose --profile ai stop ollama` (o `down` con `--profile ai`).
+
+- **Puerto.** El servicio publica el **11435** (`OLLAMA_PORT` en el `.env` de la raíz), solo en `127.0.0.1`. El 11434 se deja libre a propósito: es el de un Ollama instalado en el equipo, que Nivelia no usa ni detiene. Si cambias `OLLAMA_PORT`, cambia también `AI_BASE_URL` en `backend/.env`.
+- **Variables** (todas opcionales, con estos valores por defecto; ver `backend/.env.example` y `frontend/.env.example`): `AI_BASE_URL` (`http://127.0.0.1:11435`), `AI_MODEL` (`qwen3:1.7b-q4_K_M`), `AI_TIMEOUT_MS` (300000), `AI_RATE_LIMIT_MAX` (10), `AI_RATE_LIMIT_WINDOW_MS` (3600000), `AI_MAX_INPUT_CHARS` (12000), `AI_NUM_CTX` (8192) y `VITE_AI_TIMEOUT_MS` (315000). Sin claves de API.
+- **Requisitos MEDIDOS el 2026-12-26** en un equipo de 8 núcleos y 31 GiB de RAM, solo CPU, con Ollama 0.40.26 y `qwen3:1.7b-q4_K_M` (detalle y límites de la medida en §2.6, «Comprobación con el modelo real»): **disco** 8,65 GB de imagen y 1,3 GB de modelos (≈10 GB); **memoria** del contenedor 267 MiB en reposo y **2,7 a 3,2 GiB** con el modelo cargado (`ollama ps`: 2,4 GB, 100 % CPU, contexto 8192); **latencia** de 67 a 79 s con entradas pequeñas y **243 s** con una de 11 898 caracteres: **los 90 s iniciales no bastaban**: el usuario acordó **300 s (backend, `AI_TIMEOUT_MS`) y 315 s (navegador, `VITE_AI_TIMEOUT_MS`)** como valores iniciales, y con ellos la misma entrada tardó 243 s y, en otra ejecución, **335 s** (§2.6). **`AI_TIMEOUT_MS` por encima de 300000 no tiene efecto** hoy (límite de cabeceras de `fetch`, §2.6). Un 404 de Ollama con un modelo inexistente se comprobó con esta versión.
+- **Contador del límite.** Es global y está en memoria: **reiniciar el backend lo pone a cero**.
+- La aceleración por GPU queda fuera de esta entrega.
+
+**Demo local del flujo de HU-04** (con la IA preparada; sin ella, el paso 2 muestra el aviso de preparación):
+
+1. Abre el detalle de una formación con al menos una lección completada: al final, «Sugerencias de proyectos» con «Pedir sugerencias» y, a su lado, «Límite: 10 peticiones de generación por hora.».
+2. Pulsa «Pedir sugerencias»: aparece «Generando ideas…» (la acción queda `aria-disabled`) y, después, normalmente **una** idea (el contrato admite de 1 a 3) con título, descripción, resultado esperado, las lecciones que las respaldan (con su bloque) y el aviso de que completar lecciones no demuestra dominio.
+3. Marca o desmarca una lección: las ideas desaparecen. Recarga la página: tampoco se conservan.
+4. En una formación sin lecciones completadas, la sección explica qué falta y no ofrece la acción.
 
 **Instalación de dependencias**
 
@@ -362,7 +388,7 @@ flowchart LR
     FE -- "HTTP / JSON (REST)" --> API["API NestJS<br/>TypeScript sobre Node.js<br/>Documentación OpenAPI"]
     API --> ORM["Prisma ORM<br/>(cliente + migraciones)"]
     ORM --> DB[("PostgreSQL")]
-    API -. "Sugerencias de proyectos<br/>(previsto, HU-04)" .-> IA["Servicio de IA externo<br/>(proveedor por definir)"]
+    API -. "Sugerencias de proyectos<br/>(HU-04, IA simulada)" .-> IA["Ollama local en Docker<br/>(candidato qwen3:1.7b-q4_K_M)"]
 ```
 
 **Patrón [Propuesta].** Aplicación cliente-servidor con una SPA y una API REST organizada como monolito modular en NestJS. Cada módulo de dominio (`formations`, `syllabus`, `suggestions`) sigue la separación de capas controlador → servicio → acceso a datos con Prisma.
@@ -372,7 +398,7 @@ flowchart LR
 - El dominio del MVP es pequeño y cohesionado, así que un único backend modular es suficiente y más simple de desarrollar, probar y desplegar que varios servicios.
 - NestJS aporta módulos, inyección de dependencias, validación con DTO y generación de OpenAPI.
 - Prisma ofrece tipado de extremo a extremo con TypeScript y migraciones versionadas sobre PostgreSQL.
-- La IA se encapsula en un módulo del backend: la clave del proveedor nunca llega al navegador y el proveedor se puede cambiar sin tocar el frontend.
+- La IA se encapsula en un módulo del backend: el navegador nunca habla con la IA (solo con la API de Nivelia), no hay clave de API (Ollama es local) y el proveedor se puede cambiar sin tocar el frontend.
 
 **Sacrificios.**
 
@@ -389,11 +415,9 @@ flowchart LR
 | API | NestJS + TypeScript sobre Node.js | Backend organizado como monolito modular. Expone los endpoints REST, valida las entradas, aplica las reglas de negocio —como calcular el avance o identificar la próxima lección pendiente— y documenta el contrato con OpenAPI. |
 | Acceso a datos | Prisma | Define el esquema y las migraciones, y proporciona al backend un cliente tipado para acceder a PostgreSQL. |
 | Base de datos | PostgreSQL | Almacena las formaciones, sus bloques y lecciones, y el estado de avance de cada lección. |
-| Servicio de IA | Proveedor y modelo por definir | Genera sugerencias de proyectos de práctica a partir de las lecciones marcadas como completadas y explica en cuáles se basa. Se invoca desde el backend; el navegador solo se comunica con la API de Nivelia. |
+| Servicio de IA | Ollama local en Docker; modelo candidato `qwen3:1.7b-q4_K_M` (Apache 2.0) | Genera sugerencias de proyectos de práctica a partir de las lecciones marcadas como completadas y explica en cuáles se basa. Se invoca desde el backend (adaptador de Ollama detrás de un puerto, con una IA simulada para las pruebas); el navegador solo se comunica con la API de Nivelia. |
 
-**Decisión pendiente:** elegir el proveedor y el modelo de IA al preparar la
-implementación de las sugerencias. Esta elección no bloquea el primer flujo
-de la Entrega 2: registrar y listar formaciones.
+**Decisión de HU-04 [Acordado, 2026-12-26]:** proveedor **Ollama local en Docker**, solo CPU, con el modelo `qwen3:1.7b-q4_K_M` como candidato inicial (licencia Apache 2.0, comprobada en Hugging Face y en la biblioteca de Ollama). El modelo y los valores de espera, límite y tamaño son **iniciales y no están medidos**: la comprobación con el modelo real (§2.6) los confirma o los corrige. Lo verificado en la documentación oficial: la API admite `think` (`false` pide no devolver razonamiento) y `options.num_ctx`; el contexto por defecto de Ollama es de 4k tokens. **No está documentado** el error de Ollama cuando falta el modelo (se trata el `404` como «modelo ausente» por convención) ni qué ocurre si el texto supera el contexto.
 
 ### **2.3. Descripción de alto nivel del proyecto y estructura de ficheros**
 
@@ -484,11 +508,17 @@ ejecutará en local.
   El frontend y el backend usan sus servidores de desarrollo (ver §1.4).
 - **Configuración**: `.env.example` (raíz) documenta las credenciales de
   los contenedores y `backend/.env.example` las variables del backend:
-  `PORT`, `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`, y
-  `frontend/.env.example` las del frontend: `VITE_API_URL` y
-  `VITE_API_TIMEOUT_MS`. Los valores de ejemplo no contienen secretos y
-  los `.env` reales no se versionan. La clave del servicio de IA se configurará en el backend
-  cuando se implemente HU-04.
+  `PORT`, `FRONTEND_ORIGIN`, `DATABASE_URL` y `DATABASE_URL_TEST`, más las
+  de la IA de HU-04, todas opcionales (`AI_BASE_URL`, `AI_MODEL`,
+  `AI_TIMEOUT_MS`, `AI_RATE_LIMIT_MAX`, `AI_RATE_LIMIT_WINDOW_MS`,
+  `AI_MAX_INPUT_CHARS` y `AI_NUM_CTX`); `frontend/.env.example` las del
+  frontend: `VITE_API_URL`, `VITE_API_TIMEOUT_MS` y `VITE_AI_TIMEOUT_MS`; y el
+  `.env` de la raíz añade `OLLAMA_PORT` (Compose). Los valores de ejemplo no
+  contienen secretos y los `.env` reales no se versionan. **No hay clave de API
+  para la IA** (Ollama es local). `AI_BASE_URL` solo acepta una dirección
+  loopback explícita (`127.x.x.x` o `[::1]`, sin credenciales) y el adaptador no
+  sigue redirecciones: los títulos y descripciones de las lecciones completadas no
+  pueden salir del equipo (ver la revisión de HU-04 en §2.6).
 - **Despliegue**: el hosting del frontend, el backend y PostgreSQL
   se definirá cuando se planifique el primer despliegue.
 - **Integración y despliegue continuos**: se prevé ejecutar lint y pruebas
@@ -520,10 +550,16 @@ uso de IA y autenticación) aún no está implementado.
 - **Enlaces externos**: el enlace a una formación se abre en una
   pestaña nueva con `target="_blank"` y `rel="noopener noreferrer"`, y
   solo se muestra si la URL es `http` o `https`.
-- **Uso de IA (HU-04)**: se limitarán las peticiones al endpoint de
-  sugerencias para controlar el abuso y los costos. Solo se enviarán al
-  proveedor los títulos y las descripciones de las lecciones que sean
-  necesarios para generar la sugerencia.
+- **Uso de IA (HU-04)**: se limitan las peticiones de generación (10 por
+  hora, globales y en memoria: reiniciar el backend borra el contador; el
+  valor es inicial y no está medido) para controlar el abuso y la carga. Solo se envían a la
+  IA, que es un Ollama local en `127.0.0.1` (los datos no salen del equipo),
+  el título, la descripción y el bloque de las lecciones completadas y el
+  nombre, el tipo y la categoría de la formación: nunca institución, URL,
+  lecciones pendientes, fechas ni identificadores reales (la IA recibe
+  referencias temporales por petición). Una respuesta inválida se descarta
+  entera. No hay claves de API; el servicio de Compose solo escucha en
+  `127.0.0.1`.
 - **Autenticación y multiusuario**: la demo de la Entrega 2 será local,
   de un solo usuario y sin inicio de sesión. Las cuentas y el aislamiento
   de datos se evaluarán antes de habilitar el uso compartido.
@@ -657,6 +693,124 @@ Revisar estos riesgos:
 ### **2.6. Tests**
 
 Plan de pruebas del MVP.
+
+**Comprobación manual del usuario de HU-04 (2026-12-26) y preparación del cierre.** El usuario comprobó a mano, en su navegador y con la IA real (Ollama local), **solo esto**: recibió **una idea en español** con su **descripción**, su **resultado esperado** y las **lecciones citadas**, y **al recargar con F5 la idea desapareció**. **No comprobó manualmente** la retirada de las ideas al cambiar el marcado ni ningún otro caso (aviso de dominio, límite, errores, IA no disponible, teclado, formaciones sin lecciones completadas, tarjetas del listado…), y no se anotó el tiempo que tardó. Nada de lo demás se le atribuye: el resto de la evidencia es automática o mía (marcada como tal).
+
+*Leyenda de estado:* **✔** verificado con el nivel de evidencia indicado · **◐** verificado solo en parte o solo con pruebas automáticas, con la limitación que se indica · **○** no verificado.
+
+| # | Criterio de KAN-12 | Pruebas automáticas (IA simulada / Ollama falso) | Con el modelo real (Ollama) | Manual del usuario | Estado y limitación |
+|---|---|---|---|---|---|
+| 1 | De 1 a 3 ideas con título, descripción y resultado | Jest e2e, Vitest, Playwright | Respuestas completas en 4 de 6 generaciones (3 ideas en tres, 1 idea tras la optimización) | **Recibió una idea con descripción, resultado esperado y citas** (no se anotó el título) | **✔** |
+| 2 | Citas reales y completadas, también tras la generación | Jest e2e (existen, completadas, mismo contenido), validador | El backend validó las citas en las respuestas completadas; la de 11 898 caracteres que cortó el backend, la validé yo | **Vio lecciones citadas** (no se anotó que comprobara su pertinencia) | **◐** la comprobación posterior no es transaccional (acota la ventana) |
+| 3 | Aviso de que completar lecciones no demuestra dominio | Vitest, Playwright | — | No registrado | **◐** solo automático **Aceptado como limitación (2026-12-26).** |
+| 4 | Sin lecciones completadas, sin llamar a la IA | Jest e2e (422), Vitest, Playwright | — | No | **◐** solo automático |
+| 5 | Fallo o espera agotada: error con reintento, sin ideas parciales | Jest e2e, Vitest, Playwright | `502` por espera agotada (2 veces) y `503` con el contenedor parado, **a nivel de API**; la pantalla de error con el modelo real no se vio | No | **◐** **Aceptado como limitación (2026-12-26).** |
+| 6 | Respuesta inválida: se descarta entera | Validador (todas las ramas), e2e, adaptador | Ninguna respuesta inválida en las completadas (muestra mínima: no estima tasa) | No | **◐** solo automático **Aceptado como limitación (2026-12-26).** |
+| 7 | Datos enviados exactos; solo loopback; sin redirecciones | Jest e2e (texto exacto), configuración y adaptador | El *prompt* real se construyó con el mismo código | No | **◐** **Aceptado como limitación (2026-12-26).** |
+| 8 | Límite visible, conteo y aviso con `retryAfterSeconds` | Jest (conteo), Vitest, Playwright (el `429` del navegador está simulado) | No se agotó el límite real | No registrado | **◐** solo automático |
+| 9 | No se guardan; se retiran al cambiar temario o marcado | Jest e2e (sin tablas), Vitest, Playwright (marcar retira) | — | **F5 la retiró ✔**; la retirada al cambiar el marcado **no** la comprobó | **◐** recarga ✔ manual; retirada solo automática **Aceptado como limitación (2026-12-26).** |
+| 10 | Carga, una sola petición, espera propia (315 s) | Vitest y Playwright (carga, `aria-disabled`) | Tiempos reales de 67,6 a 334,9 s | No se anotó el tiempo | **◐** y ver decisión A **Aceptado como limitación (2026-12-26).** |
+| 11 | IA no disponible con pasos de preparación | Jest e2e (adaptador real contra puerto cerrado), Playwright | `503` real con el contenedor parado y con un modelo inexistente | No | **◐** la pantalla con IA real parada no se vio **Aceptado como limitación (2026-12-26).** |
+| 12 | Solo en el detalle | Vitest, Playwright | — | Implícito (la usó en el detalle); no se registró el listado | **◐** |
+| 13 | Teclado y roles de estado | Playwright (Intro y Espacio), Vitest (roles) | — | No | **◐** solo Chromium, sin lectores de pantalla |
+| 14 | Comprobación con el modelo real | — | **Hecha** (seis generaciones; §2.6) | La parte manual de arriba | **◐** con hallazgos aceptados por el usuario el 2026-12-26 (esperas, calidad y cancelación en la lectura del *prompt*) |
+| 15 | Entorno local (Compose, `make ai-setup`, `make start`) | `docker compose config`, `make -n` | Docker real: descarga, repetición sin descargar, parar y levantar, `make start` aislado | Usó el Ollama que dejé levantado; no registró haber ejecutado `make ai-setup` | **✔** con Docker real; `docker compose down` sin perfil no lo detiene |
+| 16 | Tope de 12 000 caracteres, sin recortar | Jest e2e (máximo exacto y +1), Vitest, Playwright | 11 898 caracteres procesadas, `truncated = 0` | No | **◐** el rechazo por encima del tope no se probó con el modelo real |
+
+**Hechos verificados (resumen).** Contrato y comportamiento de la API y de la interfaz con IA simulada y con un Ollama falso; loopback y no seguir redirecciones; descarte de la respuesta si las lecciones citadas cambiaron; que una respuesta cortada nunca se acepta; el entorno local con Docker real; los errores reales de Ollama (`404` con un modelo inexistente, conexión rechazada con el contenedor parado); memoria (2,5 a 3,2 GiB) y disco (8,65 GB de imagen y 1,3 GB de modelos); que con `think: false` no llegó razonamiento (no se comparó sin el parámetro); `truncated = 0` en todas; que **cancelar la petición durante la generación detiene a Ollama en ~5 s** (una muestra).
+
+**Limitaciones que siguen vigentes.** (1) **Cancelar durante la lectura del *prompt* no está verificado** (los ~130 s iniciales de una entrada grande), ni en otras versiones de Ollama. (2) La espera real varió de 67,6 s a 334,9 s; `AI_TIMEOUT_MS` por encima de 300000 no tiene efecto sin cambiar el adaptador. (3) Calidad modesta de un modelo de 1,7B y muestras de 6 generaciones, una máquina y datos sintéticos: no estiman tasa de respuestas inválidas ni latencia en general. (4) No se midió qué hace Ollama si el texto supera el contexto de 8192 tokens ni con otra densidad de tokens. (5) Contador del límite global, en memoria y de un solo proceso. (6) Solo Chromium y sin lectores de pantalla. (7) La batería completa **se repitió tras los últimos cambios** el 2026-12-26 (backend 431 unitarias y 671 e2e, Vitest 831, Playwright 44) y pasó; ver «Verificación final del código actual». (8) De la revisión adversarial siguen sin cambios, **aceptados como limitaciones por el usuario el 2026-12-26**, los hallazgos 3, 5, 6, 7, 9, 10 y 11 (una línea cada uno arriba).
+
+**Decisiones del usuario del 2026-12-26 para el cierre.** (A) **Mantiene las esperas aprobadas de 300 s en el backend y 315 s en el navegador.** (B) **Acepta documentar como limitación la cancelación durante la lectura del *prompt*, sin afirmar que la exclusividad esté garantizada después de un timeout.** (C) Para esta entrega local de un usuario, **acepta la calidad básica del modelo**. (D) **Acepta la evidencia automática** de los casos no comprobados a mano. (E) Pidió una única verificación final del código actual (abajo). **(F) Trámites, hechos el 2026-12-26 a petición del usuario:** aprobación registrada en KAN-12 (su descripción ahora distingue la cancelación verificada durante la generación de la no verificada durante la lectura del *prompt*), KAN-13 a KAN-16 y después KAN-12 en «Completado», contrato de §4 marcado como **[Acordado]**, specs sincronizadas y cambio archivado en `openspec/changes/archive/2026-12-26-hu-04-suggestions/`. **No se hicieron commits, push ni PR** (hay archivos sin commitear) y `prompts.md` no se editó.
+
+**Verificación final del código actual (2026-12-26, una sola ejecución, sin generaciones reales).** Backend: `lint`, `format:check` y `tsc --noEmit` sin errores; Jest unitarias **431/431** (12 suites); Jest e2e **671/671** (27 suites); compilación de producción en una carpeta temporal sin errores. Frontend: `build`, `lint`, `format:check` y `tsc -b` sin errores; Vitest **831/831**; Playwright completo **44/44** (con el Ollama falso en el 11436). OpenSpec: `validate hu-04-suggestions --strict` válido y `validate --specs --strict` 6/6. Compose: sin perfil solo `db` y `db-test`, con el perfil `ai` también `ollama`; `make -n ai-setup` y `make -n start` muestran las órdenes esperadas; `git diff --check` limpio. Los puertos de prueba (3002, 5174, 11436) quedaron libres y los servidores del usuario (3001 y 5173) y su Ollama (11434) no se tocaron. **No es una verificación manual ni con el modelo real:** el Ollama real no se usó en esta ejecución.
+
+**Cierre de HU-04 (2026-12-26).** El usuario **aprobó HU-04 para la entrega local** con la evidencia y las limitaciones documentadas; la aprobación consta en un comentario de KAN-12. KAN-13 a KAN-16 y después KAN-12 pasaron a «Completado» en Jira. Se actualizó la descripción de KAN-12 para **distinguir la cancelación verificada durante la generación** (Ollama 0.40.26 la detiene en ~5 s, una muestra) **de la no verificada durante la lectura del *prompt*** (donde la exclusividad no está garantizada tras un timeout). El contrato de §4 pasó de **[Propuesta]** a **[Acordado]**. El cambio de OpenSpec está archivado en `openspec/changes/archive/2026-12-26-hu-04-suggestions/` y sus specs se sincronizaron con `openspec/specs/` (nuevas `suggestions` con 20 requisitos, `suggestions-ui` con 13 y `local-ai` con 6; `syllabus-ui` y `progress-ui` actualizadas); `openspec validate --specs --strict` pasa (9/9) y no quedan cambios activos. No hay commits, push ni PR. Se conservan las limitaciones: la cancelación durante la lectura del *prompt* y la exclusividad; la espera real de 67,6 a 334,9 s (300 s no bastó siempre con tres ideas); la calidad básica de un modelo de 1,7B; lo que el usuario no probó a mano (se aceptó la evidencia automática); solo Chromium y sin lectores de pantalla; y los hallazgos 3, 5, 6, 7, 9, 10 y 11 de la revisión adversarial.
+
+**Hallazgos pendientes de la revisión adversarial (los de §2.6 que no se corrigieron), una línea cada uno.** Ninguno incumple un criterio de KAN-12, ninguno implica pérdida de datos y ninguno expone información.
+- **3.** El tope cuenta caracteres y el contexto son tokens: con texto de mucha densidad (CJK, emoji, código) Ollama podría truncar el *prompt* en silencio; Nivelia no recorta (criterio 16) y en la muestra medida no hubo truncamiento, pero no está verificado con otra densidad.
+- **5.** Si falla la recarga del detalle (p. ej., sin red) se desmonta la sección y se cancela la espera, pero el backend sigue generando, mantiene el bloqueo y consume límite; el siguiente intento recibe `409` sin explicación.
+- **6.** Un título, nombre o descripción con saltos de línea puede imitar líneas del *prompt* (`[L9] …`); no hay fuga (solo se aceptan referencias reales y todo se pinta como texto), pero puede desorientar al modelo; los títulos no rechazan saltos de línea (por lectura del código, no probado con un título real).
+- **7.** El validador no acota la longitud de los textos de la IA (solo `trim`): una respuesta enorme pasaría a la API y al DOM; en la práctica la acota la salida del modelo local (observado ≤ ~1,7 kB).
+- **9.** `VITE_AI_TIMEOUT_MS` debe superar a `AI_TIMEOUT_MS` y nada lo exige (solo un comentario en `.env.example`); con los valores acordados (315 s y 300 s) se cumple.
+- **10.** El Makefile lee `AI_MODEL` con `grep | cut` y no quita comillas ni comentarios en línea (reproducido con líneas de ejemplo): con `AI_MODEL="x"` o `# nota` el Makefile y el backend usarían nombres distintos y una comilla simple rompe la orden; con el `.env.example` (sin comillas) no ocurre.
+- **11.** `make start` oculta la causa si Ollama no se puede levantar (siempre dice «¿falta prepararlo?») y el *healthcheck* sin `start_period` puede tardar hasta ~60 s en avisar; no falla.
+
+**Comprobación con el modelo real de HU-04 (criterio 14), 2026-12-26.** Con la autorización expresa del usuario se descargó la imagen `ollama/ollama:0.40.26` y el modelo `qwen3:1.7b-q4_K_M` con `make ai-setup` (≈47 min a ~1,5 MB/s; depende de la red) y se hicieron **exactamente tres generaciones reales** (confirmadas por el proxy de registro y por los 3 `POST /api/chat` del registro de Ollama) con **datos sintéticos** inventados para la prueba, contra un backend de prueba aparte (puerto 3103, base de pruebas) y el contenedor de Compose (`127.0.0.1:11435`). Un proxy local de registro (`127.0.0.1:11437`, solo en esta prueba) anotó lo que devolvía Ollama sin modificarlo. No se tocaron el Ollama del equipo (11434, versión 0.34.0, sin cambios) ni los servidores (3001 y 5173). Equipo: 8 núcleos, 31 GiB de RAM, solo CPU; el contenedor usó ~4,4 a 4,6 núcleos. Los tiempos dependen de ese equipo y de su carga (carga media de ~6,8 durante la prueba): **no son generalizables**.
+
+| | 1. Pequeña | 2. Cercana al máximo | 3. Caracteres variados |
+|---|---|---|---|
+| Entrada (caracteres del texto enviado) | 654 (4 lecciones) | **11 898** (24 lecciones; el máximo es 12 000) | 1 749 (8 lecciones: emoji, CJK, árabe, símbolos, código) |
+| Respuesta del backend | `200`, 3 ideas | **`502` a los 90,8 s** (espera agotada) | `200`, 3 ideas |
+| Tiempo de la petición | **78,6 s** | 90,8 s hasta el `502`; **Ollama terminó a los 242,8 s** | **67,6 s** |
+| Tokens leídos por Ollama (`prompt_eval_count`) | 364 | 3 221 (3 066 evaluados y 155 en caché) | 833 (678 evaluados y 155 en caché) |
+| Tokens generados | 295 | 430 | 311 |
+| Lectura del *prompt* | 14,4 s | 116,6 s (26 tokens/s) | 12,8 s (53 tokens/s) |
+| Generación | 58,9 s (5,0 tokens/s) | 126,1 s (3,4 tokens/s) | 54,5 s (5,7 tokens/s) |
+| Carga del modelo | 4,1 s | 0 | 0 |
+| `done_reason` / truncado | `stop` / — | `stop` / `truncated = 0`, 3 650 de 8 192 tokens de contexto | `stop` / `truncated = 0`, 1 143 de 8 192 |
+| Memoria del contenedor (pico muestreado) | 2,67 GiB | 2,84 GiB (solo se muestreó hasta el `502`) | 3,25 GiB |
+
+- **Estructura y citas.** En las dos respuestas completadas (1 y 3) el backend validó la estructura, de 1 a 3 ideas y todas las citas contra lecciones reales completadas (cada idea citó **una** lección). De la 2 solo se guardaron métricas, no el texto (el backend la había descartado por tiempo): su validez **no se pudo comprobar**.
+- **Español y utilidad (valoración mía, subjetiva).** Ambas respuestas están en español correcto. Las ideas son **utilizables pero genéricas**: más ejercicios que proyectos; en la 3, las tres repiten «caracteres especiales (como ñ, ü, é)», solo usan 3 de 8 lecciones y el resultado esperado menciona cosas que la lección citada no cubre (por ejemplo un gráfico). Con una muestra de 2 respuestas no se puede estimar una tasa de respuestas inválidas.
+- **`think: false`.** Las tres peticiones lo llevaban; ninguna respuesta trajo `message.thinking` ni `<think>` en el contenido y todas terminaron en `stop`. **No se comparó con la misma petición sin `think`**, así que no se puede atribuir ese resultado al parámetro.
+- **Truncamiento.** No hubo señales en las tres: `truncated = 0` y el contexto usado fue el 45 % (muestra 2) del de 8192. **Esto no demuestra que 12 000 caracteres quepan siempre**: solo la muestra 2 se acercó al tope y era prosa en español. La densidad observada varió entre ~2,8 y ~3,9 caracteres por token en las tres muestras (sumando el texto del sistema; no es una equivalencia y con otro tipo de texto puede ser distinta). Un texto de otra densidad no se midió.
+- **Memoria y disco (medidos).** Contenedor: 267 MiB en reposo; 2,7 a 3,2 GiB con el modelo cargado (`ollama ps`: 2,4 GB, 100 % CPU, contexto 8192). Disco: imagen **8,65 GB** y modelos 1,3 GB. La estimación anterior de 3,5 GB para la imagen era el tamaño comprimido.
+- **Decisión del usuario (2026-12-26): esperas de 300 s y 315 s.** Con los 90 s iniciales ni una entrada pequeña dejaba margen (78,6 s era el 87 %) y la cercana al tope necesitó 243 s. El usuario **mantuvo el modelo y el máximo de 12 000 caracteres** y acordó, como valores iniciales, `AI_TIMEOUT_MS` = **300000** (300 s) y `VITE_AI_TIMEOUT_MS` = **315000** (315 s, 15 s más para que responda primero el backend). Son valores iniciales, no una garantía: ver la cuarta generación.
+- **Cuarta generación real (autorizada), misma entrada de 11 898 caracteres, con los valores nuevos.** El backend respondió **`502` a los 300,4 s**, porque Ollama aún no había terminado: terminó a los **334,9 s** (carga del modelo en frío 6,4 s; lectura del *prompt* 150,3 s a 21,4 tokens/s; generación de 426 tokens en 178,2 s a 2,4 tokens/s; 3 221 tokens leídos; `done_reason` `stop`; `truncated = 0`; 3 646 de 8 192 tokens de contexto). **La misma entrada tardó 242,8 s en la generación 2 y 334,9 s en esta (un 38 % más)**: el modelo estaba en frío, la máquina iba más lenta (generación a 2,4 en lugar de 3,4 tokens/s) y no se midió su carga de ese momento. **Con 300 s la espera acordada no bastó en esta ejecución.** No se cambió ningún valor ni el contrato.
+- **La respuesta de esa cuarta generación se conservó** (la guardó el proxy aunque el backend ya había respondido `502`) y se validó después con las mismas reglas del backend (no por el backend): JSON válido, **3 ideas**, todos los campos, **todas las citas son referencias reales y sin repetidas** (cada idea cita 3 o 4 lecciones, p. ej. «Estadística descriptiva con pandas», «Visualización con matplotlib» y «Gráficos de barras y de dispersión» para el análisis con pandas) y **español** (74 palabras funcionales españolas y 0 inglesas). Las ideas son **más relevantes que las de entradas pequeñas** (citan varias lecciones de forma pertinente), con alguna formulación torpe («con la capacidad de replicar el análisis en otro usuario»). Valoración mía y de una sola muestra.
+- **Qué pasa al agotarse la espera.** (a) **Verificado con el adaptador real contra un servidor falso** (`backend/test/suggestions-timeout.e2e-spec.ts`): el backend **cierra la conexión** con la IA, responde `502` con un mensaje genérico, **libera el bloqueo** (la siguiente petición no recibe `409`) y la petición **cuenta para el límite**. (b) **Verificado sin IA** (servidor que no responde, Node 24.22.3): `fetch` abandona por su cuenta a los **301,1 s** con `UND_ERR_HEADERS_TIMEOUT` aunque la señal permitiera 400 s; `AI_TIMEOUT_MS` mayor que 300000 **no tendría efecto** sin cambiar el adaptador. (c) **Verificado con Ollama real, solo en la fase de generación** (ver «Cancelación», más abajo): Ollama **deja de generar** poco después de que el cliente cancele. **Sigue sin resolverse** qué ocurre si se cancela durante la **lectura del *prompt*** (los ~130 a 150 s iniciales de una entrada grande) ni con otras versiones o configuraciones de Ollama.
+- **Exclusividad: qué se verificó y qué no.** Hoy el backend **libera el bloqueo de generación al agotarse la espera** (a). Que sea seguro está **verificado solo para la fase de generación** (c); para la fase de lectura del *prompt* **no está verificado**, así que **no se debe dar por hecho** que cancelar HTTP detenga a Ollama en ese momento. Si no lo hiciera, una petición nueva (que el backend aceptaría) quedaría detrás de la anterior en Ollama y tardaría más o agotaría también su espera. No hay una señal fiable de «Ollama está ocupado» (`/api/ps` solo lista modelos cargados). En las pruebas reales se esperó siempre a que el contenedor estuviera en reposo (sin `POST /api/chat` en curso y CPU ~0 %, con picos del *healthcheck* de ~10 % cada 5 s) antes de empezar otra generación. **No se cambió el comportamiento del backend.** El usuario aceptó el 2026-12-26 documentarlo como **limitación: la cancelación durante la lectura del *prompt* no está comprobada y la exclusividad NO está garantizada después de un timeout**. Una salvaguarda (por ejemplo, retener la exclusividad un tiempo tras cancelar) no se implementó.
+- **Cancelación comprobada con Ollama real (2026-12-26; generación real 1 de 2 de esta ronda).** Directo a `127.0.0.1:11435`, **sin proxy**, con el cuerpo real del backend (conjunto pequeño, 640 caracteres, *prompt* nuevo) y `AbortController`: el cliente canceló a los 46,2 s, con **100 tokens ya generados** (Ollama estaba en la fase de generación; el arranque en frío del modelo había ocurrido unos segundos antes). Ollama registró `srv stop: cancel task` y `slot release: stop processing` (`n_tokens = 455`, `truncated = 0`), **no generó ni un token más** (`n_gen` se quedó en 100) y su CPU pasó de ~317 % justo al cancelar a ~18 % a los 2 s y **0 % a los ~5 s**. Su registro anotó la petición como `500` (no `499`). Es una sola muestra, en una versión (0.40.26), con el modelo en memoria y cancelando en generación.
+- **Optimización: pedir una sola idea breve (2026-12-26).** El *prompt* ahora pide una única idea («UNA sola idea», título de como máximo 8 palabras, descripción de una o dos frases, resultado de una frase y de 1 a 3 citas) y el esquema que se envía a Ollama limita a una idea y a 3 citas. El contrato (de 1 a 3) y el validador no cambian. **Una respuesta cortada nunca se acepta:** el adaptador rechaza `done: false` y `done_reason: "length"` además del descarte por JSON incompleto o inválido (probado con un servidor falso). No se añadió ningún límite de tokens de salida (no se cambian límites sin consulta).
+- **Generación real 2 de 2 de esta ronda, por el backend, con la misma entrada cercana al máximo (11 898 caracteres) y la salida breve.** `200` en **175,3 s** (dentro de los 300 s; la máquina estaba en reposo y el modelo en memoria): Ollama leyó 3 222 tokens (3 066 evaluados y 156 en caché) en **130,7 s** (23,5 tokens/s) y generó **118 tokens en 44,5 s** (2,6 tokens/s); `n_tokens = 3 339` de 8 192 y `truncated = 0`. Frente a las dos ejecuciones anteriores con la misma entrada (**242,8 s y 334,9 s**, con 430 y 426 tokens generados), la salida se redujo un 72 % y el tiempo total un 28 % y un 48 %; **no se puede atribuir todo a la optimización** (distinto estado de la máquina y una sola muestra). **Ahora la lectura del *prompt* es el 75 % del tiempo** y es el suelo que no cambia con esta optimización. El backend validó la respuesta completa (`200`; el adaptador acepta solo `done: true` y `done_reason` distinto de «length»): **1 idea**, todos los campos, **3 citas reales** (Instalar Python y crear un entorno virtual, Estructura de un proyecto de análisis, Visualización con matplotlib), en español. Valoración mía: coherente, algo genérica, con citas más de preparación que del núcleo de la idea.
+- **Errores reales (sin generar nada).** Con un modelo inexistente, Ollama 0.40.26 responde **`404 {"error":"model '…' not found"}`** y el backend `503`; con el contenedor **parado**, `ECONNREFUSED` real y `503`; en ambos casos `GET /formations` sigue en `200`. El tiempo de espera real dio `502` (muestra 2).
+- **Arranque y apagado con Docker real.** `make ai-setup` repetido no descarga (0,7 s). `docker compose --profile ai stop ollama` lo para en 0,4 s sin tocar tus bases de datos ni los servidores, y el volumen `nivelia_ollama-data` persiste. `make ai-up` lo levanta sano en **5,9 s** (con Ollama ya en marcha, 0,7 s) y el modelo sigue disponible. `make start` en una copia aislada (puertos 3101 y 5273, base de pruebas, Ctrl+C real) levantó Ollama desde parado («IA: Ollama listo con qwen3:1.7b-q4_K_M»), respondió `200` en ambos servidores, Ctrl+C liberó los puertos, **no detuvo Ollama** (`make start` no lo para) y los servicios del usuario no cambiaron.
+- **Dos dudas verificadas con proyectos Compose temporales.** `up --pull never` con la imagen ausente falla con «No such image» (código 1), no descarga nada ni crea contenedor, pero **sí crea la red y un volumen vacío** del proyecto. `docker compose down` **sin** el perfil no detiene el servicio con perfil.
+- **Limitaciones.** Tres generaciones, una máquina, solo CPU y datos sintéticos: no permiten estimar la calidad ni la latencia en general, ni la tasa de respuestas inválidas, ni el comportamiento con entradas de otra densidad de tokens, ni con varias peticiones seguidas. El límite de 10 por hora y el contador no se probaron con el modelo real.
+
+**Verificación de HU-04, 2026-12-26 (sobre el árbol de trabajo, sin commits; IA simulada, sin ningún modelo real).** El backend y Playwright se ejecutaron uno detrás de otro, con `db-test` levantado y migrado. Se reutilizaron los resultados recientes de lo que no cambió y se repitió solo lo afectado. **No se descargó ningún modelo ni se hizo ninguna generación real**; el Ollama del equipo (11434) y los servidores de desarrollo (3001 y 5173) no se tocaron.
+
+- **Backend:** `lint`, `format:check` y `tsc --noEmit` sin errores; Jest unitarias **399/399** (78 del módulo, entre ellas el adaptador contra un servidor HTTP falso de Node); Jest e2e **658/658** (69 de sugerencias, con la IA simulada inyectada), `openapi.e2e-spec.ts` incluido con README §4 y el documento alineados (10 rutas y 21 esquemas). Resultados de la tanda anterior, reutilizados porque el código del backend no cambió desde entonces; solo se repitió `openapi.e2e-spec.ts` tras editar el README (4/4).
+- **Frontend:** `build`, `lint`, `format:check` y `tsc -b` sin errores; Vitest **827/827** (127 nuevos: cliente, formato, sección y API falsa); Playwright **43/43** (32 anteriores y 11 nuevos de sugerencias). Los 11 usan el backend de pruebas (3002, con su **adaptador real**) apuntado a un **Ollama falso** en el 11436, que arranca Playwright y nunca habla con un modelo. Un defecto real de la interfaz (el botón pasaba a llamarse «Volver a intentarlo» durante la carga) lo detectó Playwright y está corregido.
+- **`make start` en aislamiento:** en una copia temporal del repositorio, con los puertos 3101 y 5273, la base de pruebas, un `docker compose` simulado y un pseudoterminal con Ctrl+C real, en tres situaciones (Ollama que no se puede levantar, sin el modelo y con el modelo presente): backend y frontend respondían `200` en las tres, el aviso era el esperado, el compose simulado solo recibió `up -d --wait --pull never` y `exec … ollama list` (nunca un `pull`), Ctrl+C liberó 3101 y 5273 y los procesos de los servidores del usuario (3001 y 5173) no cambiaron. `make` termina por la señal (código -2) tras imprimir «Backend y frontend detenidos»; no se comparó con el comportamiento previo a este cambio. **No se ejecutó con Docker real**: que `up --pull never` falle sin crear nada cuando falta la imagen no está verificado, y tampoco `make ai-setup`, `docker compose down` sin perfil ni el arranque real de Ollama.
+
+| Criterio de KAN-12 | Evidencia | Capa |
+|---|---|---|
+| 1, 2 Ideas con citas reales y completadas | e2e del contrato, validador y adaptador; Vitest; Playwright | IA simulada y Ollama falso |
+| 3 Aviso de dominio | Vitest y Playwright | Ollama falso |
+| 4 Sin lecciones completadas | e2e (422), Vitest y Playwright (sin petición) | IA simulada |
+| 5, 6 Fallo y respuesta inválida: error con reintento, sin ideas parciales ni reintento automático | e2e, validador (todas las ramas), Vitest y Playwright | IA simulada y Ollama falso |
+| 7 Datos enviados | e2e con el texto exacto recibido por la IA simulada; Playwright con el texto recibido por el Ollama falso | IA simulada y Ollama falso |
+| 8 Límite, su conteo y el reinicio | Jest (unitaria del límite y e2e del conteo); Vitest y Playwright del aviso y del límite junto al botón (el `429` del navegador es una respuesta simulada con `page.route`) | IA simulada |
+| 9 Sin guardar y retirada de las ideas | e2e (sin tablas ni columnas; datos idénticos), Vitest y Playwright | IA simulada |
+| 10 Carga y una sola petición | Vitest y Playwright (espera de 315 s probada en el cliente con temporizadores simulados) | Ollama falso |
+| 11 IA no disponible | e2e (503 con el adaptador real contra un puerto cerrado), Playwright (el `404` del Ollama falso) | IA simulada y Ollama falso |
+| 12 Solo en el detalle | Vitest y Playwright | — |
+| 13 Teclado y roles de estado | Vitest (roles) y Playwright (Intro y Espacio) | Ollama falso |
+| 15 Entorno local | `docker compose config` con y sin perfil y con `OLLAMA_PORT`, `make -n`, `make ai-up` simulado y la prueba aislada de `make start` | **Sin Docker real** |
+| 16 Tope de 12 000 caracteres | e2e (máximo exacto y un carácter más; emoji; sin recorte; sin consumir límite), Vitest y Playwright | IA simulada y Ollama falso |
+| **14 Modelo real (condición de cierre)** | **Pendiente.** No se ha descargado el modelo ni hecho ninguna generación real | — |
+
+**Limitaciones de HU-04.** (1) Todo lo anterior son pruebas simuladas: no dicen nada de la utilidad, el idioma ni las citas de un modelo real, de su latencia, de su memoria ni de su tasa de respuestas inválidas. (2) Esas pruebas no medían nada del modelo real: la medida de memoria, disco, latencia y calidad está en «Comprobación con el modelo real» (criterio 14). (3) De ese criterio queda sin comprobar qué hace Ollama si el texto supera el contexto de 8192 tokens (con entradas de otra densidad de tokens que las medidas) y el límite de 10 por hora y el tope de 12 000 caracteres solo se probaron en las pruebas simuladas. (4) El `404` de Ollama como «modelo ausente» se comprobó con Ollama 0.40.26 (§2.6), pero sigue sin respaldo en la documentación oficial. (5) El límite es global, en memoria y de un solo proceso: reiniciar el backend lo borra. (6) La generación en curso no se puede cancelar desde el navegador: si el temario cambia durante ella, el resultado se descarta pero la petición ya consumió límite y CPU. (7) Solo Chromium, sin lectores de pantalla ni declaración de conformidad de accesibilidad. (8) Los tiempos de espera acordados (300 y 315 s) se probaron con temporizadores simulados y con un servidor falso; con el modelo real, 300 s **no bastaron** en una de dos ejecuciones con la misma entrada (§2.6), y cancelar la petición solo se verificó que detiene a Ollama durante la generación, no durante la lectura del *prompt* (§2.6).
+
+**Revisión adversarial de HU-04 (2026-12-26).** Una revisión de solo lectura (agente `adversarial-reviewer`, sin ejecutar nada) contrastó el código, las specs y la documentación con los 16 criterios de KAN-12. **No encontró ningún incumplimiento funcional claro de los criterios 1 a 13, 15 y 16 en el código**; sí un incumplimiento parcial del criterio 7 y varias afirmaciones sin respaldo. Tratamiento, sin cambiar ningún comportamiento (no se corrigió código a la espera de tu decisión):
+
+| # | Hallazgo | Estado | Tratamiento |
+|---|---|---|---|
+| 1 | Se afirmaba «probada con Ollama falso» sin verificación registrada | Confirmado; la revisión se hizo antes de redactar esta sección | Resuelto: «Verificación de HU-04» (arriba) con lo ejecutado y lo no ejecutado |
+| 2 | `AI_BASE_URL` acepta cualquier URL `http` o `https`: con una no local, los títulos y descripciones de las lecciones completadas saldrían del equipo, contra el criterio 7 («solo a la dirección local configurada») | Confirmado | **Corregido (2026-12-26, a petición del usuario)**: `AI_BASE_URL` solo admite direcciones loopback explícitas (`127.x.x.x`, `[::1]`; ni `localhost` ni credenciales) y el adaptador no sigue redirecciones; con pruebas unitarias |
+| 3 | El tope cuenta caracteres, el contexto son tokens (8192): 12 000 caracteres CJK, emojis o código pueden superar el contexto y Ollama podría truncar en silencio; el adaptador no mira `done_reason` | Sospecha (el diseño lo admite como riesgo) | Sin cambios: se mide en el criterio 14. AGENTS.md matizado: Nivelia no recorta, pero no se verificó que Ollama no trunque |
+| 4 | Documentación desactualizada (diagrama «previsto», «proveedor por definir», lista de variables sin `AI_*`, «clave de la IA») y dos incoherencias menores en el diseño y las tareas | Confirmado | **Corregido** en README, AGENTS.md, design.md y tasks.md |
+| 5 | Si falla el `refresh` del detalle, se desmonta la sección y se cancela la espera; el backend sigue generando hasta 300 s, mantiene el bloqueo y consume límite; el siguiente intento da `409` sin explicación | Confirmado (baja) | Sin cambios; coherente con el diseño (no se puede cancelar en el backend) |
+| 6 | Un título, nombre o descripción con saltos de línea puede imitar líneas del *prompt* (`[L9] …`); no hay fuga porque solo se aceptan referencias reales, pero la cita puede no ser pertinente | Sospecha (no se comprobó si HU-02 admite `\n` en los títulos) | Sin cambios |
+| 7 | El validador no limita la longitud de los textos de la IA | Confirmado (baja) | Sin cambios; ya era una pregunta abierta del diseño (se decide con la salida real) |
+| 8 | El backend lee la formación y espera hasta 300 s: si en ese tiempo se desmarca o borra una lección, la API podría devolver citas ya no completadas (solo el frontend lo mitiga con «stale») | Confirmado (baja) | **Corregido (2026-12-26, a petición del usuario)**: antes de devolver las ideas se comprueba que las lecciones citadas siguen existiendo, completadas y con el mismo contenido; si no, `409` `CONTENT_CHANGED` y se pide de nuevo; con pruebas e2e y de interfaz |
+| 9 | `VITE_AI_TIMEOUT_MS` (315 s) debe superar `AI_TIMEOUT_MS` (300 s) y nada lo exige | Confirmado (baja) | Solo comentado en `.env.example` |
+| 10 | `make` lee `AI_MODEL` de `backend/.env` con `grep \| cut`, sin quitar comillas ni comentarios en línea; una comilla simple rompe la orden | Sospecha (no se comprobó) | Sin cambios |
+| 11 | `ai-up` oculta la causa del fallo (puerto ocupado, daemon colgado) y el *healthcheck* de Compose, sin `start_period`, puede tardar hasta ~60 s antes de avisar | Confirmado (baja) | Sin cambios; «nunca falla» se cumple |
+
+**Limitaciones de la revisión.** No ejecutó pruebas, `make` ni Docker; leyó por muestreo las pruebas y las specs; no contrastó `openapi.ts` ni la sección 4 con el código; no verificó la clasificación 503/502 contra un Ollama real (por ejemplo, qué `cause.code` produce Node 24 en cada caso) ni que `think: false` surta efecto; y no puede afirmar nada sobre calidad, latencia, memoria, disco ni tasa de respuestas inválidas (criterio 14, pendiente).
 
 **Verificación de HU-03, 2026-12-26 (sobre el árbol de trabajo, sin commits).** El backend y Playwright se ejecutaron uno detrás de otro, con `db-test` levantado y migrado. Se reutilizaron los resultados recientes de lo que no cambió y se repitió solo lo afectado:
 
@@ -955,7 +1109,7 @@ Relación: N:1 con Block. La relación con Formation es indirecta, a través del
 
 ## 4. Especificación de la API
 
-**[Acordado]** API REST documentada con OpenAPI. El contrato incluye los endpoints de formaciones (HU-01: crear y listar) los del temario (HU-02: consultar una formación con su temario, y crear, editar, reordenar y eliminar bloques y lecciones) y los del avance (HU-03: marcar y desmarcar una lección, y el avance y la próxima lección en el listado y en la consulta de una formación). Los endpoints de sugerencias (HU-04) se especificarán más adelante. [POR COMPLETAR]
+**[Acordado]** API REST documentada con OpenAPI. El contrato incluye los endpoints de formaciones (HU-01: crear y listar) los del temario (HU-02: consultar una formación con su temario, y crear, editar, reordenar y eliminar bloques y lecciones) y los del avance (HU-03: marcar y desmarcar una lección, y el avance y la próxima lección en el listado y en la consulta de una formación). Los de las sugerencias (HU-04) son una operación propia, descrita más abajo (**[Acordado]**, aprobado por el usuario el 2026-12-26 con la evidencia y las limitaciones de §2.6).
 
 **Correspondencia de nombres.** Los campos JSON de la API coinciden con los campos del modelo Prisma `Formation` (sección 3.2): `id`, `name`, `type`, `category`, `institution`, `url`, `createdAt`, `updatedAt`. Solo cambia la columna física en snake_case.
 
@@ -1013,13 +1167,27 @@ Un campo opcional omitido, `null` o vacío tras recortar se devuelve como `null`
 - **Dónde.** `GET /formations` (cada elemento) y `GET /formations/{formationId}` incluyen `progress` y `nextLesson` con el mismo cálculo. `POST /formations` no cambia: devuelve los ocho campos de la formación.
 - **Recálculo.** Eliminar una lección o un bloque, o subir y bajar elementos, cambian el avance y la próxima lección en la siguiente consulta. Editar el título o la descripción de una lección no cambia su estado.
 
+**Sugerencias (HU-04) [Acordado].** Una operación propia, `POST /formations/{formationId}/suggestions`, que genera de 1 a 3 ideas de proyecto de práctica con una IA local (Ollama). Los valores (modelo `qwen3:1.7b-q4_K_M`, 300 s, 10 peticiones por hora, 12 000 caracteres, puerto 11435) los aceptó el usuario el 2026-12-26 como valores iniciales; se midieron con el modelo real (§2.6) y **300 s no bastó en todas las ejecuciones con tres ideas**, ni está garantizada la exclusividad tras un timeout (cancelar durante la lectura del *prompt* no está comprobado).
+
+- **Petición.** Sin cuerpo o con `{}`; cualquier clave (también `__proto__` o `constructor`) responde `400`, otro `Content-Type` con cuerpo `415` y más de 102400 bytes `413`. Un identificador sin formación, o con formato no válido, responde `404`.
+- **Respuesta `200`.** `{ suggestions: [{ title, description, expectedOutcome, lessons: [{ id, title, blockTitle }] }] }`: de 1 a 3 ideas; cada una cita al menos una lección completada de esa formación (la misma lección puede respaldar varias ideas). La API no devuelve referencias temporales ni nada de lo que genera la IA que no sea una idea validada. Nada se guarda: no hay tablas ni columnas nuevas.
+- **Datos enviados.** De cada lección completada, su título, su descripción (si la tiene) y el título de su bloque; de la formación, su nombre, su tipo y su categoría. Nunca institución, URL, lecciones pendientes, fechas ni identificadores reales: la IA recibe referencias temporales por petición (`L1`, `L2`…) que solo existen durante ella.
+- **Lecciones citadas que cambiaron.** Antes de devolver las ideas, el backend comprueba que cada lección citada sigue existiendo, completada, y con el mismo título, la misma descripción y el mismo título de bloque que se enviaron. Si no, descarta la respuesta entera y responde `409` con `reason` `CONTENT_CHANGED` (hay que pedirla de nuevo). La petición ya llegó al proveedor, así que **cuenta** para el límite. No es una transacción: acota la ventana entre la lectura y la respuesta, no la elimina.
+- **Qué se pide a la IA.** **Una sola idea breve** (el contrato y el validador siguen admitiendo de 1 a 3). Una respuesta cortada (`done: false` o `done_reason: "length"` de Ollama) se rechaza siempre como un fallo `502`, aunque traiga un JSON.
+- **Respuesta inválida.** Si la IA no responde con la estructura esperada, trae menos de 1 o más de 3 ideas, falta un campo, una idea no cita lecciones, o cita una referencia inexistente, de una lección no enviada o repetida dentro de la misma idea, la respuesta se descarta **entera** (`502`, sin ideas parciales).
+- **Errores.** `422` con `reason` `NO_COMPLETED_LESSONS` (sin lecciones completadas) o `CONTENT_TOO_LARGE` (el contenido supera el máximo, 12 000 caracteres por defecto, configurable; no se recorta); `409` con `reason` `GENERATION_IN_PROGRESS` si ya hay una generación en curso (solo se admite una a la vez en el backend) o `CONTENT_CHANGED` (ver arriba); `429` con `retryAfterSeconds` (y cabecera `Retry-After`) al superar el límite; `503` si Ollama no está accesible o falta el modelo; `502` si la IA falla, agota el tiempo (300 s; `fetch` no espera más de ~300 s por su cuenta) o devuelve una respuesta inválida. Los mensajes no incluyen la dirección, el modelo ni texto de la IA.
+- **Límite.** 10 peticiones de generación por hora, **globales y en memoria: reiniciar el backend pone el contador a cero**. Cuentan las que llegan al proveedor, aunque fallen o devuelvan una respuesta inválida. No cuentan los `404`, `400`, `413`, `415`, los dos `422`, el `409`, el `429` ni el `503` (IA no disponible).
+- **Límite configurado.** `GET /suggestions/limit` devuelve `{ maxRequests, windowSeconds }` (por defecto 10 y 3600), para que la interfaz lo muestre junto al botón. Es de solo lectura: no llama a la IA, no cuenta para el límite y **no indica cuántas peticiones quedan** (no hay contador de restantes). Al superar el límite, el `429` informa del tiempo que falta con `retryAfterSeconds`.
+- **Dirección de la IA.** `AI_BASE_URL` solo puede ser una dirección **loopback explícita** (`127.x.x.x` o `[::1]`, sin credenciales): `localhost`, nombres de dominio y cualquier otra IP se rechazan y se usa la de por defecto, con un aviso en el registro que no escribe la dirección. El adaptador **no sigue redirecciones** (un `3xx` es un fallo), así que los datos de las lecciones nunca salen del equipo.
+- **Sin IA.** El backend arranca sin comprobarla y el resto de la API funciona con normalidad.
+
 ```yaml
 openapi: 3.0.3
 info:
   title: Nivelia API
   version: 0.1.0
   description: >
-    Contrato de las formaciones (HU-01), de su temario de bloques y lecciones (HU-02) y del avance de sus lecciones (HU-03).
+    Contrato de las formaciones (HU-01), de su temario de bloques y lecciones (HU-02), del avance de sus lecciones (HU-03) y de las sugerencias de proyectos (HU-04).
 paths:
   /formations:
     post:
@@ -1550,6 +1718,98 @@ paths:
       summary: Marcar o desmarcar una lección como completada
       tags:
         - Progress
+  /formations/{formationId}/suggestions:
+    post:
+      description: >-
+        Genera ideas a partir de las lecciones completadas de la formación, con una IA local. Se pide
+        sin cuerpo o con `{}`. Cada idea cita al menos una lección completada de esa formación. Nada
+        se guarda. Con una respuesta inválida de la IA no se devuelve ninguna idea (502). Los errores
+        `409`, `422`, `429` y los rechazos previos no cuentan para el límite de peticiones; tampoco el
+        `503`.
+      operationId: createSuggestions
+      parameters:
+        - name: formationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        '200':
+          description: De 1 a 3 ideas con las lecciones que las respaldan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            Ya hay una generación en curso (`GENERATION_IN_PROGRESS`), o las lecciones citadas
+            cambiaron mientras se generaba y la respuesta se descartó (`CONTENT_CHANGED`): hay que
+            pedirlas de nuevo. Un 409 por cambio sí cuenta para el límite; uno por generación en
+            curso, no.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionsErrorResponse'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          description: >-
+            Sin lecciones completadas (`NO_COMPLETED_LESSONS`) o contenido demasiado grande para
+            enviarlo (`CONTENT_TOO_LARGE`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionsErrorResponse'
+        '429':
+          description: Límite de peticiones de generación superado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionsErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '502':
+          description: La IA falló, agotó el tiempo o devolvió una respuesta inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: La IA no está disponible (Ollama apagado o modelo ausente).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Pedir de 1 a 3 ideas de proyecto de práctica
+      tags:
+        - Suggestions
+  /suggestions/limit:
+    get:
+      description: >-
+        Devuelve el máximo de peticiones de generación por ventana y la duración de la ventana. Es de
+        solo lectura: no llama a la IA, no cuenta para el límite y no indica cuántas peticiones
+        quedan.
+      operationId: getSuggestionsLimit
+      parameters: []
+      responses:
+        '200':
+          description: El límite configurado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestionsLimit'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      summary: Consultar el límite de peticiones de generación configurado
+      tags:
+        - Suggestions
 components:
   schemas:
     FormationType:
@@ -1897,6 +2157,94 @@ components:
                 type: string
         error:
           type: string
+    SuggestionLesson:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        blockTitle:
+          type: string
+      required:
+        - id
+        - title
+        - blockTitle
+    Suggestion:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          description: Descripción breve.
+        expectedOutcome:
+          type: string
+          description: Qué existiría al terminar el proyecto.
+        lessons:
+          minItems: 1
+          description: Lecciones completadas que respaldan la idea.
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestionLesson'
+      required:
+        - title
+        - description
+        - expectedOutcome
+        - lessons
+    SuggestionsResponse:
+      type: object
+      properties:
+        suggestions:
+          minItems: 1
+          maxItems: 3
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+      required:
+        - suggestions
+    SuggestionsErrorResponse:
+      type: object
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+        reason:
+          type: string
+          enum:
+            - NO_COMPLETED_LESSONS
+            - CONTENT_TOO_LARGE
+            - GENERATION_IN_PROGRESS
+            - CONTENT_CHANGED
+          description: >-
+            Solo en el 422 (sin lecciones completadas o contenido demasiado grande) y en el 409
+            (generación en curso, o las lecciones citadas cambiaron mientras se generaba y la respuesta
+            se descartó).
+        retryAfterSeconds:
+          type: integer
+          minimum: 1
+          description: 'Solo en el 429: segundos hasta poder volver a pedir.'
+      required:
+        - statusCode
+        - message
+    SuggestionsLimit:
+      type: object
+      properties:
+        maxRequests:
+          type: integer
+          minimum: 1
+          description: Peticiones de generación permitidas por ventana.
+        windowSeconds:
+          type: integer
+          minimum: 1
+          description: Duración de la ventana, en segundos.
+      required:
+        - maxRequests
+        - windowSeconds
   responses:
     InternalError:
       description: Error inesperado del servidor.
@@ -2043,12 +2391,24 @@ Criterios de aceptación (los 13 de [KAN-7](https://technanobig.atlassian.net/br
 
 Criterios de aceptación:
 
-1. **Dado que** una formación tiene al menos una lección completada, **cuando** pido una sugerencia, **entonces** recibo una o más ideas de proyecto, cada una con título y descripción breve.
-2. Cada sugerencia indica qué lecciones completadas la respaldan, y todas las lecciones citadas existen en la formación y están marcadas como completadas.
-3. Junto a las sugerencias se muestra un aviso: completar lecciones no demuestra dominio del tema.
-4. **Dado que** una formación no tiene lecciones completadas, **cuando** intento pedir una sugerencia, **entonces** no se llama al servicio de IA y se explica qué necesito: añadir temario (si no lo hay) y marcar al menos una lección como completada.
-5. **Dado que** el servicio de IA falla o no responde, **cuando** pido una sugerencia, **entonces** veo un mensaje de error que me permite reintentar, y mis formaciones y mi progreso no cambian.
-6. Al servicio de IA solo se envían los títulos y descripciones de las lecciones completadas y los datos de la ficha de la formación necesarios para la sugerencia.
+Los criterios vigentes son los 16 de [KAN-12](https://technanobig.atlassian.net/browse/KAN-12), que sustituyen a los seis de la Entrega 1 (aquí se resumen; el texto completo está en Jira y, sincronizado, en `openspec/specs/suggestions/`, `suggestions-ui/` y `local-ai/`; su cambio archivado está en `openspec/changes/archive/2026-12-26-hu-04-suggestions/`):
+
+1. Con al menos una lección completada, al pedir sugerencias en el detalle se reciben de 1 a 3 ideas, cada una con título, descripción breve y resultado esperado.
+2. Cada idea cita al menos una lección completada de esa formación, con su título y el de su bloque; el backend lo comprueba. Una misma lección puede respaldar varias ideas.
+3. Junto a las ideas se muestra el aviso de que completar lecciones no demuestra dominio.
+4. Sin lecciones completadas no se llama a la IA y se explica qué falta (añadir temario, si no lo hay, y marcar al menos una lección).
+5. Si la IA falla, no responde o agota el tiempo, se muestra un error con reintento manual: sin ideas, sin reintento automático y sin cambios en los datos.
+6. Una respuesta inválida (estructura, de 1 a 3 ideas, campos, citas inexistentes, de lecciones no enviadas o repetidas dentro de una idea) se descarta entera y se trata como un fallo.
+7. Solo se envían los datos acordados (de cada lección completada, título, descripción y bloque; de la formación, nombre, tipo y categoría), nunca institución, URL, lecciones pendientes, fechas ni identificadores reales, y solo a la dirección local configurada.
+8. Límite de 10 peticiones de generación por hora (globales y en memoria; reiniciar el backend lo borra), informado junto al botón y sin contador de restantes; al alcanzarlo se indica cuánto falta con `retryAfterSeconds`. Cuentan las que llegan al proveedor, aunque fallen; no cuentan la IA no disponible, la falta de lecciones completadas, el contenido demasiado grande ni los rechazos previos a la llamada.
+9. Las ideas no se guardan (ni tabla ni columna) y se retiran si cambia el temario o el marcado, también durante la generación.
+10. Mientras se genera hay un estado de carga y una sola petición a la vez (`aria-disabled`), con una espera propia de 315 s.
+11. Sin Ollama o sin el modelo, el backend responde un error controlado y la interfaz muestra los pasos de preparación; HU-01 a HU-03 y el arranque del backend no se ven afectados.
+12. Las sugerencias solo aparecen en el detalle; las tarjetas de «Mis formaciones» no las ofrecen.
+13. La acción se opera con teclado y la carga y el error se anuncian con roles de estado (sin declarar conformidad de accesibilidad).
+14. **Condición de cierre, realizada el 2026-12-26 (§2.6):** comprobación con el modelo real (`qwen3:1.7b-q4_K_M`, CPU) de calidad, latencia, memoria, disco, `think: false`, tope de 12 000 caracteres y errores reales. **Resultado:** con los 90 s iniciales no bastaba; con los 300 s acordados, una entrada de 11 898 caracteres tardó 243 s en una ejecución y **335 s en otra (502 a los 300 s)**; **pidiendo una sola idea breve tardó 175 s** (una muestra). Cancelar la petición detuvo a Ollama en la fase de generación; en la lectura del *prompt* no está verificado. **El usuario aceptó expresamente la espera (300 s y 315 s) y la limitación de la exclusividad el 2026-12-26 y aprobó HU-04.**
+15. Entorno local: Ollama solo en `127.0.0.1` (11435), sin tocar el del equipo; `make ai-setup` descarga solo si falta; `make start` no descarga y no falla sin la IA.
+16. El contenido enviado no supera 12 000 caracteres (configurable); si lo supera se explica, no se llama al modelo, no cuenta para el límite y no se recorta.
 
 - **Cantidad:** cada petición devuelve hasta tres sugerencias de proyectos de práctica.
 - **Alcance:** las sugerencias se generan para la formación seleccionada, a partir de sus lecciones marcadas como completadas. Cada sugerencia explica en qué lecciones se basa. Si no hay lecciones completadas, se informa al usuario y no se generan sugerencias.

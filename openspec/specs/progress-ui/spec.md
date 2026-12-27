@@ -54,8 +54,8 @@ El detalle SHALL mostrar el avance de la formación: el porcentaje entero con el
 - **THEN** ve «0 %» y la primera lección como próxima
 
 #### Scenario: Sin sugerencias
-- **WHEN** el usuario abre el detalle
-- **THEN** no hay ninguna sección de sugerencias
+- **WHEN** el usuario abre el detalle sin haber pedido sugerencias
+- **THEN** el avance no incluye ninguna idea de proyecto y las sugerencias solo aparecen en su propia sección (`suggestions-ui`)
 
 ### Requirement: Mostrar el avance en «Mis formaciones»
 Cada tarjeta del listado SHALL mostrar el avance de su formación («N %» o «Sin temario» si no hay lecciones) y, si hay una pendiente, su próxima lección con el título de su bloque, como texto sin un enlace propio. El nombre SHALL seguir enlazando al detalle. El listado MUST mostrar los mismos valores que el detalle de esa formación.

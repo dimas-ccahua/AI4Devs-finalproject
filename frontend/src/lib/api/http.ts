@@ -7,13 +7,15 @@ interface RequestOptions {
   // Cancelación del llamador (p. ej. al desmontar la vista). Se relanza como
   // `AbortError`, sin convertirla en `ApiError`.
   signal?: AbortSignal
+  // Espera máxima de esta petición. Por defecto, `VITE_API_TIMEOUT_MS`.
+  timeoutMs?: number
 }
 
 // Envía la petición con el tiempo límite de `VITE_API_TIMEOUT_MS`, que cubre
 // la respuesta y la lectura de lo que devuelve `handle`. No hay reintentos.
 export async function request<T>(
   path: string,
-  { method, body, signal }: RequestOptions,
+  { method, body, signal, timeoutMs }: RequestOptions,
   handle: (response: Response) => Promise<T>,
 ): Promise<T> {
   const baseUrl = getApiBaseUrl()
@@ -27,7 +29,10 @@ export async function request<T>(
   signal?.throwIfAborted()
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), getTimeoutMs())
+  const timer = setTimeout(
+    () => controller.abort(),
+    timeoutMs ?? getTimeoutMs(),
+  )
   const forwardAbort = () => controller.abort()
   signal?.addEventListener('abort', forwardAbort)
 

@@ -43,7 +43,7 @@ function createDocument(app: INestApplication): OpenAPIObject {
     .setTitle('Nivelia API')
     .setVersion('0.1.0')
     .setDescription(
-      'Contrato de las formaciones (HU-01), de su temario de bloques y lecciones (HU-02) y del avance de sus lecciones (HU-03).',
+      'Contrato de las formaciones (HU-01), de su temario de bloques y lecciones (HU-02), del avance de sus lecciones (HU-03) y de las sugerencias de proyectos (HU-04).',
     )
     .setOpenAPIVersion('3.0.3')
     .build();
